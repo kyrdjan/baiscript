@@ -642,7 +642,7 @@ $('copyhex').onclick = () => R && R.machine.length && copy(R.machine.map(m => m.
 let dl = null;
 function saveAsm() {
   if (!R || !R.asm) return;
-  if (location.protocol === 'file:') {
+  if (!dl) { /* a normal web page or a local file: a plain download works */
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([R.asm], { type: 'text/plain' }));
     a.download = 'program.s'; a.click();
@@ -653,8 +653,8 @@ function saveAsm() {
     .catch(e => { if (e && e.code === 'declined') return; toast('Saving is not available here: use Copy instead'); });
 }
 $('dlasm').onclick = saveAsm;
-if (location.protocol === 'file:') $('dlasm').hidden = false;
-else if (window.claude && typeof window.claude.use === 'function') {
+if (!(window.claude && typeof window.claude.use === 'function')) $('dlasm').hidden = false;
+else {
   window.claude.use('downloads').then(d => { if (d) { dl = d; $('dlasm').textContent = 'Save'; $('dlasm').hidden = false; } }).catch(() => {});
 }
 function runNow() { markStale(false); requestCompile(200000000); }
