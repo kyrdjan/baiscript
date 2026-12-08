@@ -1,0 +1,7 @@
+e4.bai:1:13: error: '2.5' is not an integer: BaiScript has no floating-point numbers
+e4.bai:2:7: error: unterminated string: missing closing '"' on this line
+e4.bai:3:13: error: integer literal 99999999999999999999 is too large (the largest ENTEGER is 9223372036854775807)
+e4.bai:4:12: error: unknown escape sequence '\q' (allowed: \n \t \r \\ \")
+e4.bai:5:15: error: invalid character '&' (use UG for logical AND)
+e4.bai:6:1: error: unterminated comment: '/*' is never closed with '*/'
+6 error(s); no code generated.

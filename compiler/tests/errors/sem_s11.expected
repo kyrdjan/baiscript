@@ -1,0 +1,3 @@
+sem_s11.bai:1:25: warning: remainder by zero: the program will stop with a runtime error here
+sem_s11.bai:1:32: warning: division by zero: the program will stop with a runtime error here
+wrote sem_s11.s

@@ -1,0 +1,15 @@
+// Prime numbers below 60 (trial division)
+ENTEGER n = 2, count = 0!
+SAMTANG (n < 60) {
+    ENTEGER d = 2, prime = 1!
+    SAMTANG (d * d <= n UG prime) {
+        KUNG (n % d == 0) prime = 0!
+        d++!
+    }
+    KUNG (prime) {
+        PRENT n, " "!
+        count++!
+    }
+    n++!
+}
+PRENT "\n", count, " primes\n"!

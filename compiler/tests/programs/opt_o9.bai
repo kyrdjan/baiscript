@@ -1,0 +1,1 @@
+ENTEGER x = 5! PRENT DILI DILI x, " ", -(-x), " ", x * 0, " ", 0 * x, " ", x - x, "\n"!

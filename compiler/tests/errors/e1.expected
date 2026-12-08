@@ -1,0 +1,5 @@
+e1.bai:1:9: warning: variable 'a' is assigned but its value is never used
+e1.bai:1:12: warning: variable 'b' is assigned but its value is never used
+e1.bai:1:15: warning: variable 'c' is assigned but its value is never used
+e1.bai:3:1: error: 'x' is not declared (declare it first, e.g. ENTEGER x!)
+1 error(s); no code generated.

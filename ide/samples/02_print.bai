@@ -1,0 +1,5 @@
+// Scope 1: a print function
+PRENT "Kumusta, Bai!\n"!
+PRENT "2 + 3 = ", 2 + 3, "\n"!
+PRENT!                       // prints nothing
+PRENT "Tab:\tdone, 100% sure\n"!

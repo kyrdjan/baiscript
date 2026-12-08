@@ -1,0 +1,9 @@
+ENTEGER a = 10, b = a / 2, c!
+c = a + b!              // simple assignment
+a = b = 0!              // chained: b = 0, then a = 0
+a = 1, b = 2, c = 3!    // comma operator, left to right
+c += 10!                // c = c + 10
+a++!                    // a = a + 1
+PRENT "a = ", a, ", b = ", b, ", c = ", c, "\n"!
+c -= 4! c *= 3! c /= 2! c %= 7!
+PRENT "c = ", c, "\n"!

@@ -1,0 +1,1 @@
+ENTEGER x = 0! PRENT 1 OR x++, " ", x, "\n"!

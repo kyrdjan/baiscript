@@ -1,0 +1,2 @@
+e6.bai:4:7: error: missing '}': the block opened with '{' on line 2 is never closed
+1 error(s); no code generated.

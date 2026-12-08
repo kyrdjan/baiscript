@@ -1,0 +1,17 @@
+ENTEGER x = 1!
+{
+    ENTEGER x = 2!
+    PRENT "inner x = ", x, "\n"!
+    {
+        ENTEGER x = x + 10!
+        PRENT "innermost x = ", x, "\n"!
+    }
+}
+PRENT "outer x = ", x, "\n"!
+ENTEGER a = 5, b!
+b = a++ + 10!  PRENT "a=", a, " b=", b, "\n"!
+b = ++a * 2!   PRENT "a=", a, " b=", b, "\n"!
+b = a-- - --a! PRENT "a=", a, " b=", b, "\n"!
+b = (a = 3, a + 4)! PRENT "a=", a, " b=", b, "\n"!
+b = a + (a = 100)! PRENT "a=", a, " b=", b, "\n"!
+PRENT "post in print: ", a++, " ", a, "\n"!

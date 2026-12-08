@@ -1,0 +1,1 @@
+ENTEGER a = 2, b = 3! KUNG (a < b UG 1) PRENT "yes\n"! KUNG (0 OR a > b) PRENT "no\n"! KUNDILI PRENT "else\n"!

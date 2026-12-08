@@ -1,0 +1,2 @@
+lex_bad_escape.bai:1:12: error: unknown escape sequence '\q' (allowed: \n \t \r \\ \")
+1 error(s); no code generated.

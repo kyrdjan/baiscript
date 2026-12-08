@@ -1,0 +1,1 @@
+{ ENTEGER q = 1! } { ENTEGER q = 2! PRENT q! }

@@ -1,0 +1,4 @@
+ENTEGER z = 0!
+PRENT "line 2\n"!
+
+PRENT 1 / z!

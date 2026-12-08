@@ -1,0 +1,7 @@
+// This program has mistakes on purpose: see the Problems tab.
+ENTEGER total = 0
+ENTEGER count!
+count = 3 & 4!
+KUNG (count = 5) PRENT "five"!
+totl = total + 1!
+ENTEGER count!

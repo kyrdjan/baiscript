@@ -1,0 +1,2 @@
+lex_nonascii_string.bai:1:7: error: this string has a non-ASCII character (such as an accented letter); EduMIPS64 can only print ASCII text
+1 error(s); no code generated.

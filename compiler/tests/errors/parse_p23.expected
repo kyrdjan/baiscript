@@ -1,0 +1,2 @@
+parse_p23.bai:1:10: error: KUNG needs a statement before KUNDILI (write { } or ! for an empty body)
+1 error(s); no code generated.

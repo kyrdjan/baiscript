@@ -1,0 +1,1 @@
+ENTEGER i = 0! SAMTANG (i < 3000000) i++! PRENT i!

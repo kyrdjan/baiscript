@@ -1,0 +1,4 @@
+ENTEGER z = 0, q = 10!
+PRENT "before\n"!
+q = q / z!
+PRENT "never printed\n"!

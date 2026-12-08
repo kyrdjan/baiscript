@@ -1,0 +1,11 @@
+ENTEGER calls = 0, x = 0!
+KUNG (x != 0 UG 10 / x > 1) PRENT "no\n"! KUNDILI PRENT "short-circuit UG ok\n"!
+KUNG (x == 0 OR 10 / x > 1) PRENT "short-circuit OR ok\n"!
+SAMTANG ((calls = calls + 1) < 4) !
+PRENT "calls = ", calls, "\n"!
+ENTEGER v!
+v = (x == 0 UG calls == 4) OR 0! PRENT "v = ", v, "\n"!
+KUNG (1) PRENT "const true\n"! KUNDILI PRENT "dead\n"!
+KUNG (0) PRENT "dead\n"!
+SAMTANG (0) PRENT "dead\n"!
+KUNG (2 > 1 UG x == 0) PRENT "mixed const\n"!

@@ -1,0 +1,12 @@
+// Block scope, shadowing and side effects (evaluated left to right)
+ENTEGER x = 1!
+{
+    ENTEGER x = 2!                 // shadows the outer x
+    PRENT "inner x = ", x, "\n"!
+}
+PRENT "outer x = ", x, "\n"!
+
+ENTEGER a = 5, b!
+b = a++ + 10!   PRENT "a = ", a, ", b = ", b, "\n"!
+b = ++a * 2!    PRENT "a = ", a, ", b = ", b, "\n"!
+b = (a = 3, a + 4)!  PRENT "a = ", a, ", b = ", b, "\n"!

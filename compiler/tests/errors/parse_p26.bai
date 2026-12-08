@@ -1,0 +1,4 @@
+ENTEGER x = 1!
+KUNG (x > 0 {
+  PRENT "pos"!
+}

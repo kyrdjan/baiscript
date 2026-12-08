@@ -1,0 +1,1 @@
+ENTEGER a = 3! PRENT (a++) * 1, " ", a, "\n"!

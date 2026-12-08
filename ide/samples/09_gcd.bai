@@ -1,0 +1,9 @@
+// Greatest common divisor (Euclid's algorithm)
+ENTEGER a = 1071, b = 462, t!
+PRENT "gcd(", a, ", ", b, ") = "!
+SAMTANG (b != 0) {
+    t = a % b!
+    a = b!
+    b = t!
+}
+PRENT a, "\n"!

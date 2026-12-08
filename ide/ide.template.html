@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BaiScript IDE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool, quiet and exact, like a lab bench.
+   IDEA: a four-pane compiler workbench: source -> output, MIPS64 -> machine words.
+   PICTURE: the live panes themselves, plus a phase strip that lights up per compiler stage.
+   COLOUR and TYPE: deep ink panes (paper in light mode), BaiScript pink for keywords and Run; IBM Plex Sans + Mono.
+   LAYOUT: toolbar, phase strip, 2x2 panes, inspector tabs below; one column under 900px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef0f4,#070b14);--pane:light-dark(#ffffff,#0e1524);--pane2:light-dark(#f6f7fa,#0a101c);
+ --line:light-dark(#d9dde6,#1d2638);--ink:light-dark(#141a26,#dbe3f0);--mute:light-dark(#5d6678,#7d8aa3);
+ --accent:light-dark(#d6336c,#ff5c8a);--accent-ink:#fff;--sel:light-dark(#fff1c2,#2a3550);
+ --kw:light-dark(#b0186a,#ff79b4);--num:light-dark(#b45309,#ffb86b);--str:light-dark(#0f7b45,#7ee2a8);
+ --com:light-dark(#7b8597,#5f6d86);--op:light-dark(#3b4a66,#9fb0cc);--reg:light-dark(#0e7490,#67e8f9);
+ --mn:light-dark(#1d4ed8,#8ab4ff);--lab:light-dark(#9a3412,#fcd34d);--dir:light-dark(#b0186a,#ff79b4);
+ --err:light-dark(#c81e1e,#ff6b6b);--warn:light-dark(#a16207,#facc15);--ok:light-dark(#15803d,#4ade80);
+ --errbg:light-dark(#fde8e8,#3a1620);--warnbg:light-dark(#fdf6d8,#2f2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+code,pre,textarea,.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+button,select{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--pane)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:34px;height:34px;flex:none}
+.brand h1{font-size:19px;margin:0;line-height:1.1;font-weight:700}
+.brand small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select,.btn{height:40px;border:1px solid var(--line);background:var(--pane2);border-radius:8px;padding:0 12px;cursor:pointer}
+select:focus-visible,.btn:focus-visible,textarea:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.run{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600;padding:0 18px}
+.stale{font-size:13px;color:var(--warn);white-space:nowrap}
+.btn.small{height:32px;padding:0 10px;font-size:13px}
+label.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);cursor:pointer;height:40px}
+label.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.phases{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line)}
+.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--pane);border-radius:999px;padding:5px 12px 5px 9px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--com);flex:none}
+.chip.ok i{background:var(--ok)}.chip.err i{background:var(--err)}.chip.warn i{background:var(--warn)}
+.chip b{font-weight:600}.chip span{color:var(--mute)}
+.arrow{flex:none;align-self:center;color:var(--com);font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px max(2vw,12px)}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;height:430px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ph svg{width:18px;height:18px;flex:none;color:var(--mute)}
+.ph h2{font-size:15px;margin:0;font-weight:600;line-height:1.2}
+.ph h2 small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.ph .tag{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}
+.pb{flex:1;position:relative;overflow:auto;background:var(--pane2)}
+.pf{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+/* editor */
+.ed{position:absolute;inset:0;display:flex;overflow:hidden}
+.gut{flex:none;width:46px;padding:12px 0;text-align:right;color:var(--com);font:13px/21px "IBM Plex Mono",monospace;user-select:none;overflow:hidden;background:var(--pane)}
+.gut div{padding-right:10px;height:21px}
+.gut div.e{color:var(--err);font-weight:600;background:var(--errbg)}.gut div.w{color:var(--warn);font-weight:600}
+.edwrap{position:relative;flex:1;overflow:hidden}
+.edwrap pre,.edwrap textarea{position:absolute;inset:0;margin:0;padding:12px 14px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre;tab-size:4;overflow:auto;border:0;letter-spacing:0}
+.edwrap pre{pointer-events:none;color:var(--ink)}
+.edwrap textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none}
+.edwrap textarea::selection{background:light-dark(rgba(214,51,108,.18),rgba(138,180,255,.28));color:transparent}
+.hl-line{display:inline-block;min-width:100%}
+.hl-line.e{background:var(--errbg)}.hl-line.w{background:var(--warnbg)}.hl-line.sel{background:var(--sel)}
+.t-kw{color:var(--kw);font-weight:600}.t-num{color:var(--num)}.t-str{color:var(--str)}.t-com{color:var(--com);font-style:italic}.t-op{color:var(--op)}
+/* output */
+.out{margin:0;padding:12px 14px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .status{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);color:var(--mute);font-size:12.5px}
+.out .bad{color:var(--err)}.out .good{color:var(--ok)}
+.msg{padding:14px;color:var(--mute)}
+.msg h3{margin:0 0 6px;font-size:15px;color:var(--err)}
+.msg ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink)}
+.msg li{cursor:pointer;margin:3px 0}
+/* asm */
+.asm{margin:0;padding:12px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
+.asm div{padding:0 14px;cursor:default}
+.asm div.hot{background:var(--sel)}
+.a-mn{color:var(--mn)}.a-reg{color:var(--reg)}.a-lab{color:var(--lab);font-weight:600}.a-dir{color:var(--dir)}.a-com{color:var(--com)}.a-num{color:var(--num)}.a-str{color:var(--str)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--pane);text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:7px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:4px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hot td{background:var(--sel)}
+tr.lab td{color:var(--lab);font-weight:600;border-bottom:0;padding-top:8px;font-family:"IBM Plex Mono",monospace}
+.mc td{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.bits span{padding:0 1px}.bits .f0{color:var(--kw)}.bits .f1{color:var(--reg)}.bits .f2{color:var(--mn)}.bits .f3{color:var(--str)}.bits .f4{color:var(--num)}.bits .f5{color:var(--lab)}
+/* inspector */
+.insp{margin:0 max(2vw,12px) 16px;background:var(--pane);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{flex:none;border:0;background:none;padding:12px 16px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--pane2);font-size:12px;color:var(--mute)}
+.tab .cnt.e{background:var(--errbg);color:var(--err)}
+.tp{height:400px;overflow:auto;background:var(--pane2)}
+.tp .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--pane);position:sticky;top:0;z-index:2;font-size:13px;color:var(--mute)}
+.diag{display:flex;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline}
+.diag:hover{background:var(--sel)}
+.sev{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;padding:1px 7px;border-radius:4px}
+.sev.error{background:var(--errbg);color:var(--err)}.sev.warning{background:var(--warnbg);color:var(--warn)}
+.diag .where{flex:none;color:var(--mute);font-size:13px;font-family:"IBM Plex Mono",monospace;width:74px}
+.diag .ph2{flex:none;color:var(--mute);font-size:12px;width:72px}
+.tree{padding:10px 14px;font:13px/1.7 "IBM Plex Mono",monospace}
+.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px dashed var(--line)}
+.tree>ul{border:0;padding-left:0}
+.tree .k{color:var(--mute);font-size:11.5px;margin-right:6px}
+.tree .t{color:var(--ink)}.tree .l{color:var(--com);font-size:11.5px;margin-left:6px}
+.tree details>summary{cursor:pointer;list-style:none}
+.tree details>summary::before{content:"\25B8";display:inline-block;width:14px;color:var(--mute)}
+.tree details[open]>summary::before{content:"\25BE"}
+.tree .leaf::before{content:"";display:inline-block;width:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+.cols>div{border-right:1px solid var(--line)}
+.cols h4{margin:0;padding:8px 14px;font-size:13px;background:var(--pane);border-bottom:1px solid var(--line);position:sticky;top:0}
+.tac{margin:0;padding:8px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
+.tac div{padding:0 14px}.tac .label{color:var(--lab);font-weight:600}.tac .comment{color:var(--com)}.tac .num{display:inline-block;width:3.2em;color:var(--com);text-align:right;margin-right:12px}
+.notes{padding:10px 14px;font-size:13px}.notes li{margin:3px 0}
+.empty{padding:22px 14px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px}
+.stat{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:12.5px;color:var(--mute)}
+.about{padding:4px 14px 16px;font-size:14px;max-width:76ch}
+.about code{font-size:13px;background:var(--pane);padding:1px 5px;border-radius:4px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pane{height:380px}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.brand small{display:none}.ctl{width:100%}.ctl select{flex:1 1 100%}.ctl .run{flex:1}.diag .ph2{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="8" fill="var(--accent)"/><path d="M10 9h8a5 5 0 0 1 0 10h-8zM10 19h9a5 5 0 0 1 0 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-2)"/><circle cx="25" cy="25" r="2.6" fill="#fff"/></svg>
+    <div><h1>BaiScript IDE</h1><small>Lex &amp; Yacc compiler to MIPS64 (EduMIPS64)</small></div>
+  </div>
+  <div class="ctl">
+    <select id="sample" aria-label="Sample programs"></select>
+    <label class="chk"><input type="checkbox" id="opt" checked> Optimize</label>
+    <span class="stale" id="stale" hidden>Not compiled yet</span>
+    <button class="btn run" id="run" title="Compile and run (Ctrl+Enter or F5)">&#9654; Compile &amp; Run</button>
+  </div>
+</header>
+
+<nav class="phases" id="phases" aria-label="Compiler phases"></nav>
+
+<main class="grid">
+  <section class="pane" aria-label="Source code">
+    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 13l-2 2 2 2M14 13l2 2-2 2"/></svg>
+      <h2>Source Code<small>Input</small></h2><span class="tag">BaiScript</span></div>
+    <div class="pb"><div class="ed"><div class="gut" id="gut"></div><div class="edwrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="BaiScript source code"></textarea></div></div></div>
+    <div class="pf"><span id="srcinfo">0 lines</span><span id="cursor">Ln 1, Col 1</span></div>
+  </section>
+  <section class="pane" aria-label="Program output">
+    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+      <h2>Output<small>Execution result</small></h2><span class="tag">text</span></div>
+    <div class="pb" id="outbox"></div>
+    <div class="pf"><span id="outinfo">-</span><span id="outsteps"></span></div>
+  </section>
+  <section class="pane" aria-label="MIPS64 target code">
+    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+      <h2>Target Code<small>Assembly output</small></h2>
+      <span class="tag">MIPS64</span>
+      <button class="btn small" id="copyasm">Copy</button><button class="btn small" id="dlasm" hidden>Save .s</button></div>
+    <div class="pb" id="asmbox"></div>
+    <div class="pf"><span id="asminfo">-</span><span>Paste into EduMIPS64 to run it there</span></div>
+  </section>
+  <section class="pane" aria-label="Machine code">
+    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+      <h2>Machine Code<small>Low-level representation</small></h2><span class="tag">Binary / Hex</span>
+      <button class="btn small" id="copyhex">Copy</button></div>
+    <div class="pb" id="mcbox"></div>
+    <div class="pf"><span id="mcinfo">-</span><span>Click a row to find its source line</span></div>
+  </section>
+</main>
+
+<section class="insp" aria-label="Compiler phases inspector">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tp" id="tp" role="tabpanel"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="wasm-b64" type="application/octet-stream">__WASM_B64__</script>
+<script id="samples-json" type="application/json">__SAMPLES_JSON__</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAMPLES = JSON.parse($('samples-json').textContent);
+const wasmB64 = $('wasm-b64').textContent.trim();
+
+/* ---------------------------------------------------------- compiler worker */
+const workerSrc = `
+let mod = null;
+function instantiate() {
+  let mem;
+  const wasi = new Proxy({}, { get: (_, name) => (...a) => {
+    if (name === 'fd_write') { const v = new DataView(mem.buffer); let n = 0;
+      for (let i = 0; i < a[2]; i++) n += v.getUint32(a[1] + i * 8 + 4, true);
+      v.setUint32(a[3], n, true); return 0; }
+    if (name === 'proc_exit') throw new Error('exit ' + a[0]);
+    return 0; } });
+  const inst = new WebAssembly.Instance(mod, { wasi_snapshot_preview1: wasi });
+  mem = inst.exports.memory; inst.exports._initialize();
+  return inst;
+}
+onmessage = e => {
+  const m = e.data;
+  try {
+    if (m.wasm) { mod = new WebAssembly.Module(m.wasm); postMessage({ ready: true }); return; }
+    const inst = instantiate(), x = inst.exports, mem = x.memory;
+    const enc = new TextEncoder().encode(m.src + '\\0');
+    const p = x.malloc(enc.length);
+    new Uint8Array(mem.buffer, p, enc.length).set(enc);
+    const r = x.bai_compile(p, m.opt ? 1 : 0, m.steps);
+    const len = x.bai_strlen(r);
+    const json = new TextDecoder().decode(new Uint8Array(mem.buffer, r, len).slice());
+    postMessage({ id: m.id, json });
+  } catch (err) { postMessage({ id: m.id, error: String(err) }); }
+};`;
+const wasmBytes = Uint8Array.from(atob(wasmB64), c => c.charCodeAt(0));
+let worker = null, workerReady = false, pending = null, busy = false, reqId = 0, killTimer = null, directMod = null;
+
+function startWorker() {
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+    worker.onmessage = onWorker;
+    worker.onerror = () => { worker = null; };
+    worker.postMessage({ wasm: wasmBytes.slice().buffer });
+  } catch (e) { worker = null; }
+}
+function onWorker(e) {
+  const m = e.data;
+  if (m.ready) { workerReady = true; flush(); return; }
+  if (m.error && m.id === undefined) { /* the worker could not load the compiler: try in the page */
+    worker.terminate(); worker = null; flush(); return;
+  }
+  if (m.id !== reqId) return;
+  clearTimeout(killTimer); busy = false;
+  if (m.error) showFatal(m.error); else render(JSON.parse(m.json));
+  flush();
+}
+/* fallback: run in the page if workers are unavailable */
+function compileDirect(src, opt, steps) {
+  if (!directMod) directMod = new WebAssembly.Module(wasmBytes);
+  const f = new Function('mod', workerSrc.replace('let mod = null;', '').replace(/onmessage[\s\S]*$/, '') + 'return instantiate;');
+  const inst = f(directMod)();
+  const x = inst.exports, enc = new TextEncoder().encode(src + '\0');
+  const p = x.malloc(enc.length);
+  new Uint8Array(x.memory.buffer, p, enc.length).set(enc);
+  const r = x.bai_compile(p, opt ? 1 : 0, steps);
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, r, x.bai_strlen(r)).slice()));
+}
+function requestCompile(steps) {
+  pending = { src: src.value, opt: $('opt').checked, steps };
+  flush();
+}
+function flush() {
+  if (!pending) return;
+  if (!worker) {
+    const p = pending; pending = null;
+    try { render(compileDirect(p.src, p.opt, p.steps)); } catch (e) { showFatal(String(e)); }
+    return;
+  }
+  if (!workerReady || busy) return;
+  const p = pending; pending = null; busy = true;
+  reqId++;
+  worker.postMessage({ id: reqId, src: p.src, opt: p.opt, steps: p.steps });
+  clearTimeout(killTimer);
+  killTimer = setTimeout(() => { /* runaway: restart the worker */
+    worker.terminate(); workerReady = false; busy = false; startWorker();
+    showFatal('The compiler took too long and was restarted.');
+  }, 45000);
+}
+startWorker();
+
+/* ---------------------------------------------------------- editor */
+const src = $('src'), hl = $('hl'), gut = $('gut');
+const KW = new Set(['ENTEGER','PRENT','KUNG','KUNDILI','SAMTANG','UG','OR','DILI']);
+let lineMarks = {}, selLine = 0;
+function highlightLine(line) {
+  let out = '', i = 0;
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+\b)|([A-Za-z_]\w*)|(\+\+|--|[+\-*/%]=|==|!=|<=|>=|[-+*/%<>=!(){},])|(\s+)|(.)/g;
+  let m;
+  while ((m = re.exec(line))) {
+    const t = m[0];
+    if (m[1]) out += '<span class="t-com">' + esc(t) + '</span>';
+    else if (m[2]) out += '<span class="t-str">' + esc(t) + '</span>';
+    else if (m[3]) out += '<span class="t-num">' + t + '</span>';
+    else if (m[4]) out += KW.has(t) ? '<span class="t-kw">' + t + '</span>' : esc(t);
+    else if (m[5]) out += '<span class="t-op">' + esc(t) + '</span>';
+    else out += esc(t);
+  }
+  return out;
+}
+/* Draw only the lines in view (plus a margin): typing stays fast in long files.
+   Spacers above and below keep the highlight layer as tall as the text. */
+const LH = 21;
+function lineHTML(ln, state) {
+  if (!(state.inBlock || ln.includes('/*'))) return highlightLine(ln);
+  let rest = ln, out = '';
+  while (rest.length) {
+    if (state.inBlock) {
+      const e = rest.indexOf('*/');
+      if (e < 0) { out += '<span class="t-com">' + esc(rest) + '</span>'; rest = ''; }
+      else { out += '<span class="t-com">' + esc(rest.slice(0, e + 2)) + '</span>'; rest = rest.slice(e + 2); state.inBlock = false; }
+    } else {
+      const st = rest.indexOf('/*');
+      if (st < 0 || rest.slice(0, st).includes('"') || rest.slice(0, st).includes('//')) { out += highlightLine(rest); rest = ''; }
+      else { out += highlightLine(rest.slice(0, st)); rest = rest.slice(st); state.inBlock = true; }
+    }
+  }
+  return out;
+}
+function blockStateBefore(lines, upto) { /* is line 'upto' inside a block comment? */
+  const state = { inBlock: false };
+  for (let k = 0; k < upto; k++) {
+    const ln = lines[k];
+    if (state.inBlock || ln.includes('/*')) lineHTML(ln, state);
+  }
+  return state;
+}
+let paintQueued = false;
+function paint() {
+  const text = src.value, lines = text.split('\n'), n = lines.length;
+  const first = Math.max(0, Math.floor((src.scrollTop - 12) / LH) - 40);
+  const last = Math.min(n, Math.ceil((src.scrollTop + src.clientHeight) / LH) + 40);
+  const state = blockStateBefore(lines, first);
+  let html = '<span style="display:block;height:' + (first * LH) + 'px"></span>';
+  let g = '<div style="height:' + (first * LH) + 'px;padding:0"></div>';
+  for (let k = first; k < last; k++) {
+    const mark = lineMarks[k + 1] || '';
+    const cls = 'hl-line' + (mark ? ' ' + mark : '') + (selLine === k + 1 ? ' sel' : '');
+    html += '<span class="' + cls + '">' + (lineHTML(lines[k], state) || ' ') + '</span>\n';
+    g += '<div class="' + mark + '">' + (k + 1) + '</div>';
+  }
+  html += '<span style="display:block;height:' + ((n - last) * LH) + 'px"></span>';
+  g += '<div style="height:' + ((n - last) * LH + 40) + 'px;padding:0"></div>';
+  hl.innerHTML = html;
+  gut.innerHTML = g;
+  syncScroll();
+  $('srcinfo').textContent = n + (n === 1 ? ' line' : ' lines') + ' · ' + text.length + ' characters';
+}
+function repaintSoon() {
+  if (paintQueued) return;
+  paintQueued = true;
+  requestAnimationFrame(() => { paintQueued = false; paint(); });
+}
+function syncScroll() { hl.scrollTop = src.scrollTop; hl.scrollLeft = src.scrollLeft; gut.scrollTop = src.scrollTop; }
+function cursorInfo() {
+  const before = src.value.slice(0, src.selectionStart).split('\n');
+  $('cursor').textContent = 'Ln ' + before.length + ', Col ' + (before[before.length - 1].length + 1);
+}
+let typingTimer = null;
+src.addEventListener('input', () => {
+  paint(); cursorInfo();
+  try { localStorage.setItem('baiscript-src', src.value); } catch (e) {}
+  markStale(true);
+});
+src.addEventListener('scroll', () => { syncScroll(); repaintSoon(); });
+src.addEventListener('click', () => { if (selLine) { selLine = 0; paint(); markAsm(0); } cursorInfo(); });
+src.addEventListener('keyup', cursorInfo);
+/* insert text so that Ctrl+Z can undo it */
+function insertText(text) {
+  if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+    src.setRangeText(text, src.selectionStart, src.selectionEnd, 'end');
+    src.dispatchEvent(new Event('input'));
+  }
+}
+src.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); insertText('    '); return; }
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    /* keep the indentation of the current line; indent one more level after '{' */
+    const before = src.value.slice(0, src.selectionStart);
+    const line = before.slice(before.lastIndexOf('\n') + 1);
+    let indent = (line.match(/^[ \t]*/) || [''])[0];
+    if (/\{\s*(\/\/.*)?$/.test(line)) indent += '    ';
+    e.preventDefault();
+    insertText('\n' + indent);
+  }
+});
+src.addEventListener('keydown', e => {
+  if (e.key !== '}' || e.ctrlKey || e.metaKey) return;
+  const pos = src.selectionStart, before = src.value.slice(0, pos);
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  if (/^ {4,}$/.test(line) && src.selectionStart === src.selectionEnd) {
+    e.preventDefault();
+    src.setSelectionRange(pos - 4, pos);
+    insertText('}');
+  }
+});
+/* Ctrl+Enter / Cmd+Enter and F5 compile and run from anywhere on the page */
+document.addEventListener('keydown', e => {
+  if (((e.ctrlKey || e.metaKey) && e.key === 'Enter') || e.key === 'F5') { e.preventDefault(); runNow(); }
+});
+function gotoLine(line) {
+  if (!line || line < 1) return;
+  const lines = src.value.split('\n');
+  let pos = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+  src.focus({ preventScroll: true });
+  src.setSelectionRange(pos, pos);
+  src.scrollTop = Math.max(0, (line - 4) * 21);
+  selLine = line; paint(); cursorInfo(); markAsm(line);
+}
+
+/* ---------------------------------------------------------- rendering */
+let R = null;
+let tab = 'problems', tacView = 'opt';
+const TABS = [
+  ['problems', 'Problems'], ['tokens', 'Tokens'], ['ast', 'Syntax Tree'], ['symbols', 'Symbol Table'],
+  ['tac', 'Intermediate Code'], ['data', 'Data Memory'], ['stats', 'Statistics'], ['about', 'Language']
+];
+function showFatal(msg) {
+  const blocked = /WebAssembly|wasm|Content Security Policy|CompileError/i.test(msg);
+  $('outbox').innerHTML = blocked
+    ? '<div class="msg"><h3>This viewer blocked the compiler</h3>The compiler runs as WebAssembly, which this page viewer does not allow. Open <b>ide/index.html</b> from the BaiScript zip in Chrome, Edge or Firefox instead: it works offline.<br><br><span style="font-size:12px">' + esc(msg) + '</span></div>'
+    : '<div class="msg"><h3>Internal error</h3>' + esc(msg) + '</div>';
+}
+function render(r) {
+  R = r;
+  if (r.run && r.run.runtime_error)
+    r.diagnostics.push({ severity: 'error', phase: 'runtime', line: r.run.runtime_line, col: 1,
+                         message: r.run.runtime_error + ': the program stopped here' });
+  lineMarks = {};
+  if (r.run && r.run.runtime_line) lineMarks[r.run.runtime_line] = 'e';
+  for (const d of r.diagnostics) if (d.line > 0 && d.phase !== 'runtime') {
+    if (d.severity === 'error') lineMarks[d.line] = 'e';
+    else if (!lineMarks[d.line]) lineMarks[d.line] = 'w';
+  }
+  paint();
+  renderPhases(); renderOutput(); renderAsm(); renderMachine(); renderTabs(); renderTab();
+}
+function count(sev, phase) { return R.diagnostics.filter(d => d.severity === sev && (!phase || d.phase === phase)).length; }
+function renderPhases() {
+  const r = R, st = r.stage;
+  const order = ['lexical', 'syntax', 'semantic', 'done'];
+  const reached = p => order.indexOf(st) >= order.indexOf(p);
+  const chip = (id, name, state, info) =>
+    `<button class="chip ${state}" data-tab="${id}"><i></i><b>${name}</b><span>${esc(info)}</span></button>`;
+  const lexE = count('error', 'lexical'), synE = count('error', 'syntax'), semE = count('error', 'semantic'), semW = count('warning', 'semantic');
+  const code = r.machine.length > 0;
+  const parts = [
+    chip('tokens', 'Lexer', lexE ? 'err' : 'ok', lexE ? lexE + ' error' + (lexE > 1 ? 's' : '') : r.stats.tokens + ' tokens'),
+    chip('ast', 'Parser', st === 'lexical' ? '' : synE ? 'err' : 'ok', st === 'lexical' ? 'skipped' : synE ? synE + ' error' + (synE > 1 ? 's' : '') : 'syntax tree'),
+    chip('symbols', 'Semantic', semE ? 'err' : !reached('semantic') && st !== 'semantic' ? '' : semW ? 'warn' : 'ok',
+      semE ? semE + ' error' + (semE > 1 ? 's' : '') : (st === 'lexical' || st === 'syntax') ? 'skipped' : r.stats.symbols + ' symbols' + (semW ? ', ' + semW + ' warning' + (semW > 1 ? 's' : '') : '')),
+    chip('tac', 'Intermediate', code ? 'ok' : '', code ? r.stats.tac + ' TAC' : 'skipped'),
+    chip('tac', 'Optimizer', code && r.optimized ? 'ok' : '', !code ? 'skipped' : r.optimized ? r.optimizations.length + ' changes' : 'off'),
+    chip('data', 'MIPS64', code ? 'ok' : '', code ? r.stats.instructions + ' instructions' : 'skipped'),
+    chip('data', 'Machine code', code ? 'ok' : '', code ? r.stats.code_bytes + ' bytes' : 'skipped'),
+    chip('problems', 'Run', r.run ? (r.run.ok && !r.run.runtime_error ? 'ok' : 'err') : '', r.run ? (r.run.runtime_error ? 'runtime error' : r.run.ok ? 'halted' : 'stopped') : 'skipped')
+  ];
+  $('phases').innerHTML = parts.join('<span class="arrow">&#9656;</span>');
+}
+function renderOutput() {
+  const r = R, box = $('outbox');
+  const errs = r.diagnostics.filter(d => d.severity === 'error' && d.phase !== 'runtime');
+  if (errs.length) {
+    box.innerHTML = '<div class="msg"><h3>Compilation failed: ' + errs.length + ' error' + (errs.length > 1 ? 's' : '') + '</h3>The program did not run. Click a message to jump to it.<ul>' +
+      errs.slice(0, 12).map(d => `<li data-line="${d.line}">[line ${d.line}] ${esc(d.message)}</li>`).join('') + '</ul></div>';
+    $('outinfo').textContent = 'not run'; $('outsteps').textContent = '';
+    return;
+  }
+  if (!r.run) { box.innerHTML = '<div class="msg">Not run.</div>'; return; }
+  const status = r.run.runtime_error
+    ? '<span class="bad">Stopped by a runtime error on line ' + r.run.runtime_line + ': ' + esc(r.run.runtime_error) + '.</span>'
+    : r.run.ok
+    ? '<span class="good">Program halted normally (SYSCALL 0).</span>'
+    : '<span class="bad">' + esc(r.run.error || 'stopped') + '</span>';
+  box.innerHTML = '<pre class="out">' + (r.run.output ? esc(r.run.output) : '<span class="status">(no output)</span>') +
+    '<span class="status">' + status + '</span></pre>';
+  const lines = r.run.output ? r.run.output.split('\n').length - (r.run.output.endsWith('\n') ? 1 : 0) : 0;
+  $('outinfo').textContent = lines + (lines === 1 ? ' line' : ' lines') + ' · ' + r.run.output.length + ' characters';
+  $('outsteps').textContent = r.run.steps.toLocaleString() + ' instructions executed';
+}
+function asmLine(line) {
+  const ci = line.indexOf(';');
+  let code = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : '';
+  /* keep ';' that sits inside a string literal */
+  const q = code.indexOf('"');
+  if (q >= 0 && ci >= 0) { const end = line.lastIndexOf('"'); if (end > ci) { const c2 = line.indexOf(';', end); code = c2 >= 0 ? line.slice(0, c2) : line; com = c2 >= 0 ? line.slice(c2) : ''; } }
+  let h = esc(code)
+    .replace(/^(\s*)([A-Za-z_][\w]*):/, '$1<span class="a-lab">$2</span>:')
+    .replace(/(\.data|\.code|\.word|\.asciiz|\.byte|\.space)\b/g, '<span class="a-dir">$1</span>')
+    .replace(/^(\s+)(daddu|dsubu|dmult|ddiv|mflo|mfhi|sltiu|sltu|slti|slt|xori|xor|or|and|dsll|daddiu|ld|sd|beq|bne|j|syscall|nop)\b/, '$1<span class="a-mn">$2</span>')
+    .replace(/\br(\d{1,2})\b/g, '<span class="a-reg">r$1</span>')
+    .replace(/(&quot;.*&quot;)/, '<span class="a-str">$1</span>');
+  return h + (com ? '<span class="a-com">' + esc(com) + '</span>' : '');
+}
+function renderAsm() {
+  const r = R, box = $('asmbox');
+  if (!r.asm) { box.innerHTML = '<div class="empty">No target code: fix the errors first.</div>'; $('asminfo').textContent = '-'; return; }
+  const lines = r.asm.replace(/\n$/, '').split('\n'), CAP = 6000;
+  box.innerHTML = '<div class="asm">' + lines.slice(0, CAP).map((l, i) => `<div data-src="${r.asm_map[i] || 0}">${asmLine(l) || ' '}</div>`).join('') + '</div>' +
+    (lines.length > CAP ? `<div class="empty">Showing the first ${CAP.toLocaleString()} of ${lines.length.toLocaleString()} lines. Copy and Save include all of them.</div>` : '');
+  $('asminfo').textContent = r.stats.instructions + ' instructions · ' + r.stats.data_bytes + ' bytes of data';
+}
+function markAsm(line) {
+  let first = null;
+  document.querySelectorAll('#asmbox .asm div').forEach(d => {
+    const hot = +d.dataset.src === line && line > 0;
+    d.classList.toggle('hot', hot);
+    if (hot && !first) first = d;
+  });
+  if (first) first.scrollIntoView({ block: 'nearest' });
+  let firstRow = null;
+  document.querySelectorAll('#mcbox tr[data-src]').forEach(t => {
+    const hot = +t.dataset.src === line && line > 0;
+    t.classList.toggle('hot', hot);
+    if (hot && !firstRow) firstRow = t;
+  });
+  if (firstRow) firstRow.scrollIntoView({ block: 'nearest' });
+}
+function fieldBits(m) {
+  const parts = m.bin.split(' ');
+  return parts.map((p, i) => `<span class="f${m.fmt === 'J' ? (i ? 5 : 0) : m.fmt === 'I' && i === 3 ? 4 : i}">${p}</span>`).join(' ');
+}
+function renderMachine() {
+  const r = R, box = $('mcbox');
+  if (!r.machine.length) { box.innerHTML = '<div class="empty">No machine code yet.</div>'; $('mcinfo').textContent = '-'; return; }
+  let rows = '';
+  for (const m of r.machine.slice(0, 5000)) {
+    if (m.label) rows += `<tr class="lab"><td colspan="4">${esc(m.label)}:</td></tr>`;
+    rows += `<tr data-src="${m.line}"><td class="n">${m.addr.toString(16).toUpperCase().padStart(4, '0')}</td><td>${m.hex}</td><td class="bits">${fieldBits(m)}</td><td>${esc(m.asm)}</td></tr>`;
+  }
+  box.innerHTML = '<table class="mc"><thead><tr><th>Address</th><th>Hex</th><th>Binary (fields)</th><th>Instruction</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    (r.machine.length > 5000 ? `<div class="empty">Showing the first 5,000 of ${r.machine.length.toLocaleString()} words. Copy includes all of them.</div>` : '');
+  $('mcinfo').textContent = r.machine.length + ' words · ' + r.stats.code_bytes + ' bytes';
+}
+function renderTabs() {
+  const errs = count('error'), warns = count('warning');
+  $('tabs').innerHTML = TABS.map(([id, name]) => {
+    let c = '';
+    if (id === 'problems') c = `<span class="cnt${errs ? ' e' : ''}">${errs + warns}</span>`;
+    if (id === 'tokens') c = `<span class="cnt">${R.tokens.length}</span>`;
+    if (id === 'symbols') c = `<span class="cnt">${R.symbols.length}</span>`;
+    return `<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab === id}">${name}${c}</button>`;
+  }).join('');
+}
+/* syntax tree: the first levels are open; deeper branches are built when opened */
+let astNodes = [];
+function astHTML(n, depth) {
+  if (!n) return '';
+  const head = `<span class="k">${esc(n.k)}</span><span class="t">${esc(n.t)}</span><span class="l">line ${n.line}</span>`;
+  if (!n.c.length) return `<li><span class="leaf"></span>${head}</li>`;
+  const id = astNodes.push(n) - 1;
+  if (depth < 3 && n.c.length <= 400)
+    return `<li><details open data-ast="${id}" data-built="1"><summary>${head}</summary><ul>${n.c.map(c => astHTML(c, depth + 1)).join('')}</ul></details></li>`;
+  return `<li><details data-ast="${id}"><summary>${head}</summary><ul></ul></details></li>`;
+}
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!d.matches || !d.matches('details[data-ast]') || !d.open || d.dataset.built) return;
+  d.dataset.built = '1';
+  const n = astNodes[+d.dataset.ast], ul = d.querySelector('ul');
+  const shown = n.c.slice(0, 400);
+  ul.innerHTML = shown.map(c => astHTML(c, 0)).join('') +
+    (n.c.length > 400 ? `<li class="l">... ${n.c.length - 400} more statements not shown</li>` : '');
+}, true);
+const ROW_CAP = 2000;
+function capNote(total, what) {
+  return total > ROW_CAP ? `<div class="empty">Showing the first ${ROW_CAP.toLocaleString()} of ${total.toLocaleString()} ${what}.</div>` : '';
+}
+function tacHTML(list) {
+  if (!list) return '<div class="empty">Optimization is off.</div>';
+  return '<div class="tac">' + list.slice(0, ROW_CAP * 2).map(t =>
+    t.kind === 'label' ? `<div class="label">${esc(t.text)}</div>`
+    : t.kind === 'comment' ? `<div class="comment">${esc(t.text)}</div>`
+    : `<div><span class="num">${t.n}</span>${esc(t.text)}</div>`).join('') + '</div>' + (list.length > ROW_CAP * 2 ? `<div class="empty">Showing the first ${(ROW_CAP * 2).toLocaleString()} of ${list.length.toLocaleString()} lines.</div>` : '');
+}
+function renderTab() {
+  const r = R, tp = $('tp');
+  if (!r) return;
+  if (tab === 'problems') {
+    if (!r.diagnostics.length) { tp.innerHTML = '<div class="empty">No problems: 0 errors, 0 warnings.</div>'; return; }
+    tp.innerHTML = r.diagnostics.map(d => `<div class="diag" data-line="${d.line}"><span class="sev ${d.severity}">${d.severity}</span><span class="where">${d.line ? 'Ln ' + d.line + (d.phase === 'runtime' ? '' : ':' + d.col) : 'run'}</span><span class="ph2">${d.phase}</span><span>${esc(d.message)}</span></div>`).join('');
+  } else if (tab === 'tokens') {
+    tp.innerHTML = '<table class="stack"><thead><tr><th>#</th><th>Token</th><th>Lexeme</th><th>Line</th><th>Col</th></tr></thead><tbody>' +
+      r.tokens.slice(0, ROW_CAP).map((t, i) => `<tr data-line="${t.line}"><td class="n">${i + 1}</td><td>${t.type}</td><td class="mono">${esc(t.lexeme)}</td><td class="n">${t.line}</td><td class="n">${t.col}</td></tr>`).join('') + '</tbody></table>' + capNote(r.tokens.length, 'tokens');
+  } else if (tab === 'ast') {
+    astNodes = [];
+    tp.innerHTML = r.ast ? '<div class="tree"><ul>' + astHTML(r.ast, 0) + '</ul></div>' : '<div class="empty">No syntax tree: the parser stopped at an error.</div>';
+  } else if (tab === 'symbols') {
+    if (!r.symbols.length) { tp.innerHTML = '<div class="empty">No symbols' + (r.stage === 'lexical' || r.stage === 'syntax' ? ': semantic analysis did not run.' : '.') + '</div>'; return; }
+    const scopeName = id => { const s = r.scopes[id]; return s ? (s.kind === 'global' ? 'global' : 'block @ line ' + s.line) : id; };
+    tp.innerHTML = '<table class="stack"><thead><tr><th>#</th><th>Name</th><th>Type</th><th>Scope</th><th>Depth</th><th>Declared</th><th>Reads</th><th>Writes</th><th>Label</th><th>Address</th></tr></thead><tbody>' +
+      r.symbols.map(s => `<tr data-line="${s.line}"><td class="n">${s.id}</td><td class="mono">${esc(s.name)}</td><td>${s.type}</td><td>${esc(scopeName(s.scope))}</td><td class="n">${s.depth}</td><td class="n">line ${s.line}</td><td class="n">${s.uses}</td><td class="n">${s.assigns}</td><td class="mono">${esc(s.label)}</td><td class="n mono">${s.address === null ? '-' : '0x' + s.address.toString(16).toUpperCase().padStart(4, '0')}</td></tr>`).join('') + '</tbody></table>';
+  } else if (tab === 'tac') {
+    if (!r.tac.length) { tp.innerHTML = '<div class="empty">No intermediate code: fix the errors first.</div>'; return; }
+    const notes = r.optimizations.length ? '<ul class="notes">' + r.optimizations.map(o => `<li><b>line ${o.line}:</b> ${esc(o.what)}</li>`).join('') + '</ul>' : '<div class="empty">' + (r.optimized ? 'Nothing to optimize in this program.' : 'Turn on Optimize to see the optimizer at work.') + '</div>';
+    tp.innerHTML = '<div class="cols"><div><h4>Three-address code (before optimization)</h4>' + tacHTML(r.tac) + '</div><div><h4>After optimization</h4>' + tacHTML(r.tac_opt) + '<h4>Optimizations applied</h4>' + notes + '</div></div>';
+  } else if (tab === 'data') {
+    if (!r.data.length) { tp.innerHTML = '<div class="empty">No data segment yet.</div>'; return; }
+    tp.innerHTML = '<table class="stack"><thead><tr><th>Address</th><th>Label</th><th>Directive</th><th>Initial contents (64-bit cells)</th><th>Purpose</th></tr></thead><tbody>' +
+      r.data.map(d => `<tr><td class="n mono">0x${d.addr.toString(16).toUpperCase().padStart(4, '0')}</td><td class="mono">${esc(d.label)}</td><td class="mono">${esc(d.directive.length > 60 ? d.directive.slice(0, 57) + '...' : d.directive)}</td><td class="mono">${d.cells.map(esc).join(' ')}</td><td>${esc(d.comment || (d.label.startsWith('fmt') ? 'printf format string' : ''))}</td></tr>`).join('') + '</tbody></table>';
+  } else if (tab === 'stats') {
+    const s = r.stats, items = [
+      [s.lines, 'source lines'], [s.tokens, 'tokens'], [s.symbols, 'variables'], [s.tac, 'TAC instructions'], [s.temps, 'temporaries'],
+      [s.instructions, 'MIPS64 instructions'], [s.code_bytes, 'bytes of code'], [s.data_bytes, 'bytes of data'],
+      [r.run ? r.run.steps : 0, 'instructions executed'], [s.errors, 'errors'], [s.warnings, 'warnings']];
+    tp.innerHTML = '<div class="stats">' + items.map(([v, l]) => `<div class="stat"><b>${Number(v).toLocaleString()}</b><span>${l}</span></div>`).join('') + '</div>';
+  } else if (tab === 'about') {
+    tp.innerHTML = `<div class="about">
+<h3>BaiScript in one screen</h3>
+<p>C-like, integer-only, with Bisaya keywords. Every simple statement ends with <code>!</code>.</p>
+<p><code>ENTEGER</code> int &middot; <code>PRENT</code> print &middot; <code>KUNG</code> if &middot; <code>KUNDILI</code> else &middot; <code>SAMTANG</code> while &middot; <code>UG</code> &amp;&amp; &middot; <code>OR</code> || &middot; <code>DILI</code> logical not</p>
+<p>Operators (C precedence): <code>x++ x--</code> &middot; <code>++x --x -x +x DILI x</code> &middot; <code>* / %</code> &middot; <code>+ -</code> &middot; <code>&lt; &gt; &lt;= &gt;=</code> &middot; <code>== !=</code> &middot; <code>UG</code> &middot; <code>OR</code> &middot; <code>= += -= *= /= %=</code> &middot; <code>,</code></p>
+<p>Comments: <code>// line</code> and <code>/* block */</code>. Braces around KUNG / SAMTANG bodies are optional; KUNDILI belongs to the nearest KUNG, as in C. Variables are 64-bit and block-scoped.</p>
+<h3>Running the output in EduMIPS64</h3>
+<p>Copy the Target Code pane into a file named <code>program.s</code>, open it in EduMIPS64 (File &gt; Open), and run it (F4 or Run all). The output appears in EduMIPS64's Input/Output window. The machine code shown here is the same encoding EduMIPS64 shows in its Code window.</p>
+<h3>Phases</h3>
+<p>Flex lexer &rarr; Bison LALR(1) parser (0 conflicts) &rarr; scoped symbol table and semantic checks &rarr; constant folding and dead-code removal &rarr; three-address code with a peephole pass &rarr; MIPS64 code with linear-scan register allocation &rarr; two-pass assembler &rarr; MIPS64 simulator that executes the machine words.</p>
+</div>`;
+  }
+}
+
+/* ---------------------------------------------------------- events */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { tab = t.dataset.tab; renderTabs(); renderTab(); if (t.classList.contains('chip')) $('tp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  const l = e.target.closest('[data-line]');
+  if (l && +l.dataset.line > 0) { gotoLine(+l.dataset.line); return; }
+  const s = e.target.closest('[data-src]');
+  if (s && +s.dataset.src > 0) { gotoLine(+s.dataset.src); }
+});
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1600); }
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(what + ' copied'); }
+  catch (e) { toast('Copy was blocked: select the text and press Ctrl+C'); }
+}
+$('copyasm').onclick = () => R && R.asm && copy(R.asm, 'MIPS64 code');
+$('copyhex').onclick = () => R && R.machine.length && copy(R.machine.map(m => m.addr.toString(16).toUpperCase().padStart(4, '0') + '  ' + m.hex + '  ' + m.asm).join('\n') + '\n', 'Machine code');
+/* Save button: a real .s file when opened from disk; through the viewer's
+   download capability (as program.txt, which EduMIPS64 opens directly) when published */
+let dl = null;
+function saveAsm() {
+  if (!R || !R.asm) return;
+  if (location.protocol === 'file:') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([R.asm], { type: 'text/plain' }));
+    a.download = 'program.s'; a.click();
+    return;
+  }
+  if (dl) dl.save({ filename: 'program.txt', data: R.asm })
+    .then(() => toast('Saved program.txt: open it in EduMIPS64 with File > Open'))
+    .catch(e => { if (e && e.code === 'declined') return; toast('Saving is not available here: use Copy instead'); });
+}
+$('dlasm').onclick = saveAsm;
+if (location.protocol === 'file:') $('dlasm').hidden = false;
+else if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { if (d) { dl = d; $('dlasm').textContent = 'Save'; $('dlasm').hidden = false; } }).catch(() => {});
+}
+function runNow() { markStale(false); requestCompile(200000000); }
+/* results no longer match the editor: say so until the next Compile & Run */
+function markStale(on) {
+  $('stale').hidden = !on;
+  $('stale').textContent = R ? 'Changes not compiled yet' : 'Not compiled yet';
+  if (on && R) $('outinfo').textContent = 'source changed: press Compile & Run';
+}
+$('run').onclick = runNow;
+$('opt').onchange = () => markStale(true);
+$('sample').innerHTML = '<option value="">Sample programs...</option>' + SAMPLES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
+$('sample').onchange = e => {
+  const i = e.target.value;
+  if (i === '') return;
+  src.value = SAMPLES[+i].code;
+  selLine = 0;
+  try { localStorage.setItem('baiscript-src', src.value); } catch (err) {}
+  src.scrollTop = 0;
+  paint(); markStale(true);
+  e.target.value = '';
+};
+
+let saved = null;
+try { saved = localStorage.getItem('baiscript-src'); } catch (e) {}
+src.value = saved && saved.trim() ? saved : SAMPLES[0].code;
+paint(); cursorInfo();
+$('outbox').innerHTML = '<div class="msg">Press <b>Compile &amp; Run</b> (or Ctrl+Enter) to compile this program.</div>';
+['asmbox', 'mcbox'].forEach(id => $(id).innerHTML = '<div class="empty">Nothing compiled yet.</div>');
+$('tp').innerHTML = '<div class="empty">Compile the program to see each phase here.</div>';
+markStale(true);
+}
+</script>
+</body>
+</html>

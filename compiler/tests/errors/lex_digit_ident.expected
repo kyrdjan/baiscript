@@ -1,0 +1,2 @@
+lex_digit_ident.bai:1:9: error: invalid number '1abc': an identifier cannot start with a digit
+1 error(s); no code generated.

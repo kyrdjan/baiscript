@@ -1,0 +1,9 @@
+// Scope 3: integer arithmetic (64-bit, like C's long long)
+ENTEGER x = 17, y = 5!
+PRENT "add: ", x + y, "\n"!
+PRENT "sub: ", x - y, "\n"!
+PRENT "mul: ", x * y, "\n"!
+PRENT "div: ", x / y, "\n"!
+PRENT "mod: ", x % y, "\n"!
+PRENT "neg: ", -x / y, "\n"!          // truncates toward zero
+PRENT "mixed: ", (x + y) * 2 - x / y, "\n"!

@@ -1,0 +1,7 @@
+ENTEGER i = 1, sum = 0!
+SAMTANG (i <= 5)
+    sum += i++!
+PRENT "Sum of 1 to 5 is ", sum, "\n"!
+ENTEGER f = 1, k = 1!
+SAMTANG (k <= 20) { f *= k! k++! }
+PRENT "20! = ", f, "\n"!

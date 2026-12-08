@@ -1,0 +1,3 @@
+sem_s19.bai:1:42: error: a declaration cannot be the body of KUNDILI; put it inside a block: { ENTEGER ...! }
+sem_s19.bai:1:50: warning: variable 'y' is declared but never used
+1 error(s); no code generated.

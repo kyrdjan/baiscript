@@ -1,0 +1,9 @@
+e3.bai:2:9: error: redeclaration of 'a' in the same block (first declared on line 1)
+e3.bai:3:7: warning: assignment used as a condition; did you mean '=='? (wrap it in extra parentheses to silence this)
+e3.bai:4:3: warning: comparison has no effect; did you mean '=' (assignment)?
+e3.bai:5:1: warning: statement has no effect
+e3.bai:6:9: warning: variable 'unused' is declared but never used
+e3.bai:7:10: warning: division by zero: the program will stop with a runtime error here
+e3.bai:8:10: error: a declaration cannot be the body of KUNG; put it inside a block: { ENTEGER ...! }
+e3.bai:8:18: warning: variable 'q' is declared but never used
+2 error(s); no code generated.

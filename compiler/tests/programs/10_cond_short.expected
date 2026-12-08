@@ -1,0 +1,6 @@
+short-circuit UG ok
+short-circuit OR ok
+calls = 4
+v = 1
+const true
+mixed const

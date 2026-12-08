@@ -1,0 +1,8 @@
+ENTEGER a!
+ENTEGER a!
+KUNG (a = 5) PRENT a!
+a == 3!
+a + 1!
+ENTEGER unused!
+PRENT 10 / 0!
+KUNG (1) ENTEGER q!

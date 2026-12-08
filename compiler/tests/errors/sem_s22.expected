@@ -1,0 +1,2 @@
+sem_s22.bai:1:22: warning: assignment used as a condition; did you mean '=='? (wrap it in extra parentheses to silence this)
+wrote sem_s22.s

@@ -1,0 +1,1 @@
+ENTEGER x = 5! { ENTEGER x = x + 1! PRENT x! } PRENT x!

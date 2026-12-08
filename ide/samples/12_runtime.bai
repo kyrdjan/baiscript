@@ -1,0 +1,5 @@
+// A runtime error: division by zero stops the program
+ENTEGER z = 0, q = 10!
+PRENT "before the division\n"!
+q = q / z!
+PRENT "never printed\n"!

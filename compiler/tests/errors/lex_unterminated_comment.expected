@@ -1,0 +1,2 @@
+lex_unterminated_comment.bai:1:12: error: unterminated comment: '/*' is never closed with '*/'
+1 error(s); no code generated.

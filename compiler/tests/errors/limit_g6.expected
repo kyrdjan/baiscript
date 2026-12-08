@@ -1,0 +1,2 @@
+limit_g6.bai:1:1: error: the program is too long: 36008 instructions (EduMIPS64 allows 32000)
+1 error(s); no code generated.

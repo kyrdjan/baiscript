@@ -1,0 +1,2 @@
+sem_s3.bai:1:30: warning: 'x' may be used before it is assigned a value (it starts as 0)
+wrote sem_s3.s

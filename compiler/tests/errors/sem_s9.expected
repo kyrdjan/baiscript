@@ -1,0 +1,6 @@
+sem_s9.bai:1:18: warning: comparison has no effect; did you mean '=' (assignment)?
+sem_s9.bai:1:26: warning: the left side of ',' has no effect
+sem_s9.bai:1:36: warning: statement has no effect
+sem_s9.bai:1:41: warning: statement has no effect
+sem_s9.bai:1:45: warning: statement has no effect
+wrote sem_s9.s

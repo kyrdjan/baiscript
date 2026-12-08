@@ -1,0 +1,3 @@
+PRENT "Kumusta, Señor! ñ é\n"!
+ENTEGER x = 5!
+PRENT x, "\n"!

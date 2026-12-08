@@ -1,0 +1,8 @@
+# build outputs
+compiler/baic
+compiler/baic.exe
+*.o
+*.s
+*.edumips.hex
+__pycache__/
+tools/edumips-check/out/

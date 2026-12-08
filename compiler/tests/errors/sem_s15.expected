@@ -1,0 +1,3 @@
+sem_s15.bai:1:9: warning: variable 'a' is assigned but its value is never used
+sem_s15.bai:1:16: error: redeclaration of 'a' in the same block (first declared on line 1)
+1 error(s); no code generated.

@@ -1,0 +1,3 @@
+sem_s18.bai:1:25: error: a declaration cannot be the body of KUNG; put it inside a block: { ENTEGER ...! }
+sem_s18.bai:1:33: warning: variable 'y' is declared but never used
+1 error(s); no code generated.

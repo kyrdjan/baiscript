@@ -1,0 +1,4 @@
+sem_s16.bai:1:9: warning: variable 'a' is declared but never used
+sem_s16.bai:1:13: error: 'b' is not declared (declare it first, e.g. ENTEGER b!)
+sem_s16.bai:1:16: warning: variable 'b' is declared but never used
+1 error(s); no code generated.

@@ -1,0 +1,12 @@
+/* Multiplication table for even numbers above 2 */
+ENTEGER n = 1!
+SAMTANG (n <= 10) {
+    KUNG (n % 2 == 0 UG n > 2) {
+        ENTEGER m = 1!              // block-scoped, like C
+        SAMTANG (m <= 3) {
+            PRENT n, " x ", m, " = ", n * m, "\n"!
+            m++!
+        }
+    }
+    n++!
+}

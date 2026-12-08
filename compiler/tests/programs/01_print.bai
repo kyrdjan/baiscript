@@ -1,0 +1,6 @@
+PRENT "Kumusta, Bai!\n"!
+PRENT "2 + 3 = ", 2 + 3, "\n"!
+PRENT!
+PRENT "100% sure; tricky, strings  here #include x\ttab\r\n"!
+PRENT "quote \" and backslash \\ done\n"!
+PRENT 1, 2, 3, "\n"!

@@ -1,0 +1,8 @@
+// First 20 Fibonacci numbers
+ENTEGER a = 0, b = 1, k = 0, next!
+SAMTANG (k < 20) {
+    PRENT "F(", k, ") = ", a, "\n"!
+    next = a + b!
+    a = b, b = next!
+    k++!
+}

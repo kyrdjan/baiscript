@@ -1,0 +1,7 @@
+e5.bai:1:6: error: unexpected identifier; expected '('
+e5.bai:1:6: error: 'x' is not declared (declare it first, e.g. ENTEGER x!)
+e5.bai:2:1: error: KUNDILI without a matching KUNG
+e5.bai:3:3: error: only a variable can be assigned: the left side of '=' must be a variable name
+e5.bai:4:11: error: missing ',' between "a" and "b" (or a missing '!' to end the statement)
+e5.bai:5:9: error: expected a variable name before '='
+6 error(s); no code generated.

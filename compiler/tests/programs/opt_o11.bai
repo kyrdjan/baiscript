@@ -1,0 +1,1 @@
+ENTEGER n = 0! SAMTANG (n < 3) { KUNG (n == 1) { n++! } KUNDILI { KUNG (n == 0) n += 1! KUNDILI n += 5! } } PRENT n!

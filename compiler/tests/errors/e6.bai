@@ -1,0 +1,4 @@
+ENTEGER i = 0!
+SAMTANG (i < 3) {
+  PRENT i!
+  i++!

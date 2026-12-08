@@ -1,0 +1,2 @@
+lex_float.bai:1:13: error: '3.14' is not an integer: BaiScript has no floating-point numbers
+1 error(s); no code generated.

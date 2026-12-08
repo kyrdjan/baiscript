@@ -1,0 +1,14 @@
+// Scope 4: KUNG / KUNDILI with UG (and), OR (or), DILI (not)
+ENTEGER score = 85!
+KUNG (score >= 75 UG score <= 100)
+    PRENT "Passed, bai!\n"!
+KUNDILI
+    PRENT "Try again, bai.\n"!
+
+KUNG (score >= 90) PRENT "Grade: A\n"!
+KUNDILI KUNG (score >= 80) PRENT "Grade: B\n"!
+KUNDILI PRENT "Grade: C\n"!
+
+KUNG (DILI (score % 5)) {         // score is a multiple of 5
+    PRENT "Round score\n"!
+}

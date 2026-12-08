@@ -1,0 +1,15 @@
+ENTEGER x = 17, y = 5!
+PRENT "add: ", x + y, "\n"!
+PRENT "sub: ", x - y, "\n"!
+PRENT "mul: ", x * y, "\n"!
+PRENT "div: ", x / y, "\n"!
+PRENT "mod: ", x % y, "\n"!
+PRENT "neg: ", -x / y, "\n"!
+PRENT "negmod: ", -x % y, " ", x % -y, "\n"!
+PRENT "mixed: ", (x + y) * 2 - x / y, "\n"!
+ENTEGER big = 9223372036854775807, small!
+small = -big - 1!
+PRENT "big: ", big, " small: ", small, "\n"!
+PRENT "wrap: ", big + 1, "\n"!
+PRENT "const: ", 123456789, " ", -98765, " ", 40000, " ", 65536, " ", 4294967296, "\n"!
+PRENT "minover: ", small / -1, " ", small % -1, "\n"!

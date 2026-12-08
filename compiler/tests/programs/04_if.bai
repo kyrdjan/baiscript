@@ -1,0 +1,21 @@
+ENTEGER score = 85!
+KUNG (score >= 75 UG score <= 100)
+    PRENT "Passed, bai!\n"!
+KUNDILI
+    PRENT "Try again, bai.\n"!
+
+KUNG (score >= 90) PRENT "Grade: A\n"!
+KUNDILI KUNG (score >= 80) PRENT "Grade: B\n"!
+KUNDILI PRENT "Grade: C\n"!
+
+KUNG (DILI (score % 5)) {         // score is a multiple of 5
+    PRENT "Round score\n"!
+}
+ENTEGER a = 1, b = 0!
+KUNG (a) KUNG (b) PRENT "x\n"! KUNDILI PRENT "y (inner else)\n"!
+KUNG (a) { KUNG (b) PRENT "x\n"! } KUNDILI PRENT "z\n"!
+KUNG (a < 0 OR b == 0) PRENT "or ok\n"!
+KUNG (a != b UG DILI b) PRENT "and ok\n"!
+ENTEGER t!
+t = a > b! PRENT "a>b=", t, " a<b=", a < b, " a==b=", a == b, " a!=b=", a != b, " a<=b=", a <= b, " a>=b=", a >= b, "\n"!
+PRENT "logic: ", a UG b, " ", a OR b, " ", DILI a, " ", DILI b, "\n"!

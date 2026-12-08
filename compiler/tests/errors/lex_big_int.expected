@@ -1,0 +1,2 @@
+lex_big_int.bai:1:13: error: integer literal 9223372036854775808 is too large (the largest ENTEGER is 9223372036854775807)
+1 error(s); no code generated.
