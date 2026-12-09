@@ -144,7 +144,6 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
   <div class="brand">BaiScript<span>IDE</span></div>
   <div class="ctl">
     <select id="sample" aria-label="Sample programs"></select>
-    <label class="chk"><input type="checkbox" id="opt" checked> Optimize</label>
     <span class="stale" id="stale" hidden>Not compiled yet</span>
     <button class="btn run" id="run" title="Compile and run (Ctrl+Enter or F5)">Run</button>
   </div>
@@ -251,7 +250,7 @@ function compileDirect(src, opt, steps) {
   return JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, r, x.bai_strlen(r)).slice()));
 }
 function requestCompile(steps) {
-  pending = { src: src.value, opt: $('opt').checked, steps };
+  pending = { src: src.value, opt: true, steps };  /* the optimizer always runs */
   flush();
 }
 function flush() {
@@ -590,7 +589,7 @@ function renderTab() {
       r.symbols.map(s => `<tr data-line="${s.line}"><td class="n">${s.id}</td><td class="mono">${esc(s.name)}</td><td>${s.type}</td><td>${esc(scopeName(s.scope))}</td><td class="n">${s.depth}</td><td class="n">line ${s.line}</td><td class="n">${s.uses}</td><td class="n">${s.assigns}</td><td class="mono">${esc(s.label)}</td><td class="n mono">${s.address === null ? '-' : '0x' + s.address.toString(16).toUpperCase().padStart(4, '0')}</td></tr>`).join('') + '</tbody></table>';
   } else if (tab === 'tac') {
     if (!r.tac.length) { tp.innerHTML = '<div class="empty">No intermediate code: fix the errors first.</div>'; return; }
-    const notes = r.optimizations.length ? '<ul class="notes">' + r.optimizations.map(o => `<li><b>line ${o.line}:</b> ${esc(o.what)}</li>`).join('') + '</ul>' : '<div class="empty">' + (r.optimized ? 'Nothing to optimize in this program.' : 'Turn on Optimize to see the optimizer at work.') + '</div>';
+    const notes = r.optimizations.length ? '<ul class="notes">' + r.optimizations.map(o => `<li><b>line ${o.line}:</b> ${esc(o.what)}</li>`).join('') + '</ul>' : '<div class="empty">' + 'Nothing to optimize in this program.' + '</div>';
     tp.innerHTML = '<div class="cols"><div><h4>Three-address code (before optimization)</h4>' + tacHTML(r.tac) + '</div><div><h4>After optimization</h4>' + tacHTML(r.tac_opt) + '<h4>Optimizations applied</h4>' + notes + '</div></div>';
   } else if (tab === 'data') {
     if (!r.data.length) { tp.innerHTML = '<div class="empty">No data segment yet.</div>'; return; }
@@ -661,7 +660,6 @@ function markStale(on) {
   if (on && R) $('outinfo').textContent = 'source changed: press Compile & Run';
 }
 $('run').onclick = runNow;
-$('opt').onchange = () => markStale(true);
 $('sample').innerHTML = '<option value="">Sample programs...</option>' + SAMPLES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
 $('sample').onchange = e => {
   const i = e.target.value;
