@@ -467,8 +467,11 @@ function renderOutput() {
     : r.run.ok
     ? '<span class="good">-- Done --</span>'
     : '<span class="bad">' + esc(r.run.error || 'stopped') + '</span>';
-  box.innerHTML = '<pre class="out">' + (r.run.output ? esc(r.run.output) : '<span class="status">-- nothing follows --</span>') +
-    '<span class="status">' + status + '</span></pre>';
+  /* end line: "-- Done --" after output, "-- nothing follows --" when the program printed nothing */
+  const endLine = r.run.ok && !r.run.runtime_error && !r.run.output
+    ? '<span class="status good">-- nothing follows --</span>'
+    : '<span class="status">' + status + '</span>';
+  box.innerHTML = '<pre class="out">' + esc(r.run.output || '') + endLine + '</pre>';
   const lines = r.run.output ? r.run.output.split('\n').length - (r.run.output.endsWith('\n') ? 1 : 0) : 0;
   $('outinfo').textContent = lines + (lines === 1 ? ' line' : ' lines');
   $('outsteps').textContent = '· ' + r.run.steps.toLocaleString() + ' steps';
