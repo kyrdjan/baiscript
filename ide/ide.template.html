@@ -465,9 +465,9 @@ function renderOutput() {
   const status = r.run.runtime_error
     ? '<span class="bad">Stopped by a runtime error on line ' + r.run.runtime_line + ': ' + esc(r.run.runtime_error) + '.</span>'
     : r.run.ok
-    ? '<span class="good">Done.</span>'
+    ? '<span class="good">-- Done --</span>'
     : '<span class="bad">' + esc(r.run.error || 'stopped') + '</span>';
-  box.innerHTML = '<pre class="out">' + (r.run.output ? esc(r.run.output) : '<span class="status">(no output)</span>') +
+  box.innerHTML = '<pre class="out">' + (r.run.output ? esc(r.run.output) : '<span class="status">-- nothing follows --</span>') +
     '<span class="status">' + status + '</span></pre>';
   const lines = r.run.output ? r.run.output.split('\n').length - (r.run.output.endsWith('\n') ? 1 : 0) : 0;
   $('outinfo').textContent = lines + (lines === 1 ? ' line' : ' lines');
