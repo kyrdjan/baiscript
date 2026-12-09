@@ -8,143 +8,145 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a working tool, quiet and exact, like a lab bench.
-   IDEA: a four-pane compiler workbench: source -> output, MIPS64 -> machine words.
-   PICTURE: the live panes themselves, plus a phase strip that lights up per compiler stage.
-   COLOUR and TYPE: deep ink panes (paper in light mode), BaiScript pink for keywords and Run; IBM Plex Sans + Mono.
-   LAYOUT: toolbar, phase strip, 2x2 panes, inspector tabs below; one column under 900px. */
+/* VOICE: minimal, quiet tool: content first, chrome almost invisible.
+   IDEA: an editor split into four panes by hairlines, like a plain text workbench.
+   PICTURE: the panes themselves; the phase line is text with status dots.
+   COLOUR and TYPE: two greys + one accent (pink) for keywords, Run and focus; IBM Plex Sans + Mono.
+   LAYOUT: one thin top bar, a 2x2 grid of panes joined by 1px lines, inspector below; one column under 900px. */
 :root{color-scheme:light dark;
- --bg:light-dark(#eef0f4,#070b14);--pane:light-dark(#ffffff,#0e1524);--pane2:light-dark(#f6f7fa,#0a101c);
- --line:light-dark(#d9dde6,#1d2638);--ink:light-dark(#141a26,#dbe3f0);--mute:light-dark(#5d6678,#7d8aa3);
- --accent:light-dark(#d6336c,#ff5c8a);--accent-ink:#fff;--sel:light-dark(#fff1c2,#2a3550);
- --kw:light-dark(#b0186a,#ff79b4);--num:light-dark(#b45309,#ffb86b);--str:light-dark(#0f7b45,#7ee2a8);
- --com:light-dark(#7b8597,#5f6d86);--op:light-dark(#3b4a66,#9fb0cc);--reg:light-dark(#0e7490,#67e8f9);
- --mn:light-dark(#1d4ed8,#8ab4ff);--lab:light-dark(#9a3412,#fcd34d);--dir:light-dark(#b0186a,#ff79b4);
- --err:light-dark(#c81e1e,#ff6b6b);--warn:light-dark(#a16207,#facc15);--ok:light-dark(#15803d,#4ade80);
- --errbg:light-dark(#fde8e8,#3a1620);--warnbg:light-dark(#fdf6d8,#2f2a12)}
+ --bg:light-dark(#ffffff,#0b0d12);--pane:light-dark(#ffffff,#0b0d12);--pane2:light-dark(#ffffff,#0b0d12);
+ --line:light-dark(#e6e8ec,#1c2029);--ink:light-dark(#16181d,#d7dbe3);--mute:light-dark(#8a909c,#6b7280);
+ --accent:light-dark(#d6336c,#ff6b95);--accent-ink:#fff;--sel:light-dark(#f4f5f7,#151a24);
+ --kw:var(--accent);--num:var(--ink);--str:light-dark(#2f7a4f,#8fd1a8);--com:var(--mute);--op:var(--mute);
+ --reg:var(--ink);--mn:var(--ink);--lab:var(--ink);--dir:var(--mute);
+ --err:light-dark(#c81e1e,#ff7070);--warn:light-dark(#a16207,#e0b84a);--ok:light-dark(#2f7a4f,#6fcf97);
+ --errbg:light-dark(#fdecec,#2a1418);--warnbg:light-dark(#fdf7e3,#262011)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 code,pre,textarea,.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 button,select{font:inherit;color:inherit}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--pane)}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.brand svg{width:34px;height:34px;flex:none}
-.brand h1{font-size:19px;margin:0;line-height:1.1;font-weight:700}
-.brand small{display:block;color:var(--mute);font-size:13px;font-weight:400}
-.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-select,.btn{height:40px;border:1px solid var(--line);background:var(--pane2);border-radius:8px;padding:0 12px;cursor:pointer}
-select:focus-visible,.btn:focus-visible,textarea:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn.run{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600;padding:0 18px}
-.stale{font-size:13px;color:var(--warn);white-space:nowrap}
-.btn.small{height:32px;padding:0 10px;font-size:13px}
-label.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);cursor:pointer;height:40px}
-label.chk input{width:18px;height:18px;accent-color:var(--accent)}
-.phases{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line)}
-.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--pane);border-radius:999px;padding:5px 12px 5px 9px;font-size:13px;cursor:pointer;white-space:nowrap}
-.chip i{width:9px;height:9px;border-radius:50%;background:var(--com);flex:none}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* top bar */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(2vw,14px);border-bottom:1px solid var(--line)}
+.brand{margin-right:auto;font-weight:600;font-size:15px}
+.brand span{color:var(--mute);font-weight:400;margin-left:6px}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+select{height:34px;border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px}
+select:hover{color:var(--ink)}
+label.chk{display:flex;align-items:center;gap:6px;color:var(--mute);cursor:pointer;height:34px}
+label.chk input{width:15px;height:15px;accent-color:var(--accent)}
+.btn{height:30px;border:0;background:none;color:var(--mute);cursor:pointer;padding:0 6px;border-radius:6px}
+.btn:hover{color:var(--ink)}
+.btn.run{height:34px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:0 16px}
+.btn.run:hover{color:var(--accent-ink);filter:brightness(1.07)}
+.btn.small{font-size:12.5px;height:24px;padding:0 4px}
+.stale{font-size:12.5px;color:var(--warn);white-space:nowrap}
+/* phase line */
+.phases{display:flex;flex-wrap:wrap;gap:2px 14px;padding:7px max(2vw,14px);border-bottom:1px solid var(--line);font-size:12.5px}
+.chip{display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;cursor:pointer;color:var(--mute);white-space:nowrap}
+.chip:hover b{color:var(--ink)}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--line);flex:none}
 .chip.ok i{background:var(--ok)}.chip.err i{background:var(--err)}.chip.warn i{background:var(--warn)}
-.chip b{font-weight:600}.chip span{color:var(--mute)}
-.arrow{flex:none;align-self:center;color:var(--com);font-size:12px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px max(2vw,12px)}
-.pane{background:var(--pane);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;height:430px;overflow:hidden}
-.ph{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.ph svg{width:18px;height:18px;flex:none;color:var(--mute)}
-.ph h2{font-size:15px;margin:0;font-weight:600;line-height:1.2}
-.ph h2 small{display:block;font-size:12px;color:var(--mute);font-weight:400}
-.ph .tag{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}
-.pb{flex:1;position:relative;overflow:auto;background:var(--pane2)}
-.pf{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+.chip b{font-weight:500;color:var(--ink)}.chip span{color:var(--mute)}
+.arrow{display:none}
+/* panes: a 2x2 grid split by hairlines */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.pane{background:var(--pane);display:flex;flex-direction:column;height:420px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:7px 14px 5px;min-height:34px}
+.ph h2{font-size:12.5px;margin:0;font-weight:500;color:var(--mute)}
+.ph .info{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{flex:1;position:relative;overflow:auto}
 /* editor */
 .ed{position:absolute;inset:0;display:flex;overflow:hidden}
-.gut{flex:none;width:46px;padding:12px 0;text-align:right;color:var(--com);font:13px/21px "IBM Plex Mono",monospace;user-select:none;overflow:hidden;background:var(--pane)}
-.gut div{padding-right:10px;height:21px}
-.gut div.e{color:var(--err);font-weight:600;background:var(--errbg)}.gut div.w{color:var(--warn);font-weight:600}
+.gut{flex:none;width:44px;padding:8px 0;text-align:right;color:var(--mute);opacity:.6;font:13px/21px "IBM Plex Mono",monospace;user-select:none;overflow:hidden}
+.gut div{padding-right:12px;height:21px}
+.gut div.e{color:var(--err);opacity:1;font-weight:600}.gut div.w{color:var(--warn);opacity:1}
 .edwrap{position:relative;flex:1;overflow:hidden}
-.edwrap pre,.edwrap textarea{position:absolute;inset:0;margin:0;padding:12px 14px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre;tab-size:4;overflow:auto;border:0;letter-spacing:0}
+.edwrap pre,.edwrap textarea{position:absolute;inset:0;margin:0;padding:8px 14px 8px 6px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre;tab-size:4;overflow:auto;border:0;letter-spacing:0}
 .edwrap pre{pointer-events:none;color:var(--ink)}
 .edwrap textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none}
-.edwrap textarea::selection{background:light-dark(rgba(214,51,108,.18),rgba(138,180,255,.28));color:transparent}
+.edwrap textarea::selection{background:light-dark(rgba(214,51,108,.16),rgba(255,107,149,.22));color:transparent}
 .hl-line{display:inline-block;min-width:100%}
 .hl-line.e{background:var(--errbg)}.hl-line.w{background:var(--warnbg)}.hl-line.sel{background:var(--sel)}
-.t-kw{color:var(--kw);font-weight:600}.t-num{color:var(--num)}.t-str{color:var(--str)}.t-com{color:var(--com);font-style:italic}.t-op{color:var(--op)}
+.t-kw{color:var(--kw);font-weight:500}.t-num{color:var(--num)}.t-str{color:var(--str)}.t-com{color:var(--com)}.t-op{color:var(--op)}
 /* output */
-.out{margin:0;padding:12px 14px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.out .status{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);color:var(--mute);font-size:12.5px}
-.out .bad{color:var(--err)}.out .good{color:var(--ok)}
-.msg{padding:14px;color:var(--mute)}
-.msg h3{margin:0 0 6px;font-size:15px;color:var(--err)}
-.msg ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink)}
-.msg li{cursor:pointer;margin:3px 0}
-/* asm */
-.asm{margin:0;padding:12px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
-.asm div{padding:0 14px;cursor:default}
+.out{margin:0;padding:8px 14px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .status{display:block;margin-top:10px;color:var(--mute);font-size:12px}
+.out .bad{color:var(--err)}.out .good{color:var(--mute)}
+.msg{padding:8px 14px;color:var(--mute)}
+.msg h3{margin:0 0 4px;font-size:14px;font-weight:500;color:var(--err)}
+.msg ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--ink)}
+.msg li{cursor:pointer;margin:4px 0}.msg li:hover{text-decoration:underline}
+/* assembly */
+.asm{margin:0;padding:8px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
+.asm div{padding:0 14px}
 .asm div.hot{background:var(--sel)}
-.a-mn{color:var(--mn)}.a-reg{color:var(--reg)}.a-lab{color:var(--lab);font-weight:600}.a-dir{color:var(--dir)}.a-com{color:var(--com)}.a-num{color:var(--num)}.a-str{color:var(--str)}
+.a-mn{color:var(--ink)}.a-reg{color:var(--ink)}.a-lab{color:var(--ink);font-weight:600}.a-dir{color:var(--accent)}.a-com{color:var(--mute)}.a-num{color:var(--ink)}.a-str{color:var(--str)}
 /* tables */
-table{border-collapse:collapse;width:100%;font-size:13px}
-th{position:sticky;top:0;background:var(--pane);text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:7px 10px;border-bottom:1px solid var(--line);z-index:1}
-td{padding:4px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{position:sticky;top:0;background:var(--pane);text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:6px 12px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:3px 12px;vertical-align:top}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:hover td{background:var(--sel)}
 tr.hot td{background:var(--sel)}
-tr.lab td{color:var(--lab);font-weight:600;border-bottom:0;padding-top:8px;font-family:"IBM Plex Mono",monospace}
+tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 .mc td{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
-.bits span{padding:0 1px}.bits .f0{color:var(--kw)}.bits .f1{color:var(--reg)}.bits .f2{color:var(--mn)}.bits .f3{color:var(--str)}.bits .f4{color:var(--num)}.bits .f5{color:var(--lab)}
+.mc td:first-child,.mc td:nth-child(3){color:var(--mute)}
+.bits span{padding:0 1px}.bits span:nth-child(odd){color:var(--ink);opacity:.75}
 /* inspector */
-.insp{margin:0 max(2vw,12px) 16px;background:var(--pane);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
-.tab{flex:none;border:0;background:none;padding:12px 16px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}
-.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
-.tab .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--pane2);font-size:12px;color:var(--mute)}
-.tab .cnt.e{background:var(--errbg);color:var(--err)}
-.tp{height:400px;overflow:auto;background:var(--pane2)}
-.tp .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--pane);position:sticky;top:0;z-index:2;font-size:13px;color:var(--mute)}
-.diag{display:flex;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline}
+.insp{margin:0}
+.tabs{display:flex;overflow-x:auto;gap:18px;padding:0 max(2vw,14px);border-bottom:1px solid var(--line)}
+.tab{flex:none;border:0;background:none;padding:10px 0 8px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;font-size:13px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab .cnt{margin-left:5px;font-size:12px;color:var(--mute)}
+.tab .cnt.e{color:var(--err)}
+.tp{height:380px;overflow:auto;padding:0 max(2vw,14px)}
+.tp .bar{display:flex;gap:8px;padding:8px 0;font-size:12.5px;color:var(--mute)}
+.diag{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;font-size:13px}
 .diag:hover{background:var(--sel)}
-.sev{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;padding:1px 7px;border-radius:4px}
-.sev.error{background:var(--errbg);color:var(--err)}.sev.warning{background:var(--warnbg);color:var(--warn)}
-.diag .where{flex:none;color:var(--mute);font-size:13px;font-family:"IBM Plex Mono",monospace;width:74px}
-.diag .ph2{flex:none;color:var(--mute);font-size:12px;width:72px}
-.tree{padding:10px 14px;font:13px/1.7 "IBM Plex Mono",monospace}
-.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px dashed var(--line)}
+.sev{flex:none;font-size:12px;width:56px}
+.sev.error{color:var(--err)}.sev.warning{color:var(--warn)}.sev.note{color:var(--mute)}
+.diag .where{flex:none;color:var(--mute);font-size:12px;font-family:"IBM Plex Mono",monospace;width:64px}
+.diag .ph2{flex:none;color:var(--mute);font-size:12px;width:66px}
+.tree{padding:8px 0;font:13px/1.7 "IBM Plex Mono",monospace}
+.tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px solid var(--line)}
 .tree>ul{border:0;padding-left:0}
 .tree .k{color:var(--mute);font-size:11.5px;margin-right:6px}
-.tree .t{color:var(--ink)}.tree .l{color:var(--com);font-size:11.5px;margin-left:6px}
+.tree .t{color:var(--ink)}.tree .l{color:var(--mute);font-size:11.5px;margin-left:6px;opacity:.7}
 .tree details>summary{cursor:pointer;list-style:none}
 .tree details>summary::before{content:"\25B8";display:inline-block;width:14px;color:var(--mute)}
 .tree details[open]>summary::before{content:"\25BE"}
 .tree .leaf::before{content:"";display:inline-block;width:14px}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
-.cols>div{border-right:1px solid var(--line)}
-.cols h4{margin:0;padding:8px 14px;font-size:13px;background:var(--pane);border-bottom:1px solid var(--line);position:sticky;top:0}
-.tac{margin:0;padding:8px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
-.tac div{padding:0 14px}.tac .label{color:var(--lab);font-weight:600}.tac .comment{color:var(--com)}.tac .num{display:inline-block;width:3.2em;color:var(--com);text-align:right;margin-right:12px}
-.notes{padding:10px 14px;font-size:13px}.notes li{margin:3px 0}
-.empty{padding:22px 14px;color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px}
-.stat{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:12.5px;color:var(--mute)}
-.about{padding:4px 14px 16px;font-size:14px;max-width:76ch}
-.about code{font-size:13px;background:var(--pane);padding:1px 5px;border-radius:4px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.cols h4{margin:0;padding:10px 0 4px;font-size:12.5px;font-weight:500;color:var(--mute);background:var(--pane);position:sticky;top:0}
+.tac{margin:0;padding:4px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
+.tac .label{font-weight:600}.tac .comment{color:var(--mute)}.tac .num{display:inline-block;width:3em;color:var(--mute);opacity:.6;text-align:right;margin-right:12px}
+.notes{padding:0 0 0 16px;font-size:13px}.notes li{margin:3px 0}
+.empty{padding:14px 0;color:var(--mute);font-size:13px}
+.pb .empty{padding:8px 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 24px;padding:16px 0}
+.stat b{display:block;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}.stat span{font-size:12.5px;color:var(--mute)}
+.about{padding:4px 0 16px;font-size:14px;max-width:76ch}
+.about h3{font-size:14px;font-weight:600;margin:16px 0 4px}
+.about code{font-size:12.5px;color:var(--accent)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 12px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pane{height:380px}.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.brand small{display:none}.ctl{width:100%}.ctl select{flex:1 1 100%}.ctl .run{flex:1}.diag .ph2{display:none}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pane{height:360px}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ctl{width:100%;flex-wrap:nowrap;gap:10px}.ctl select{flex:1}.ctl .stale{display:none}.diag .ph2{display:none}.ph .info{display:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="8" fill="var(--accent)"/><path d="M10 9h8a5 5 0 0 1 0 10h-8zM10 19h9a5 5 0 0 1 0 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-2)"/><circle cx="25" cy="25" r="2.6" fill="#fff"/></svg>
-    <div><h1>BaiScript IDE</h1><small>Lex &amp; Yacc compiler to MIPS64 (EduMIPS64)</small></div>
-  </div>
+  <div class="brand">BaiScript<span>IDE</span></div>
   <div class="ctl">
     <select id="sample" aria-label="Sample programs"></select>
     <label class="chk"><input type="checkbox" id="opt" checked> Optimize</label>
     <span class="stale" id="stale" hidden>Not compiled yet</span>
-    <button class="btn run" id="run" title="Compile and run (Ctrl+Enter or F5)">&#9654; Compile &amp; Run</button>
+    <button class="btn run" id="run" title="Compile and run (Ctrl+Enter or F5)">Run</button>
   </div>
 </header>
 
@@ -152,31 +154,22 @@ tr.lab td{color:var(--lab);font-weight:600;border-bottom:0;padding-top:8px;font-
 
 <main class="grid">
   <section class="pane" aria-label="Source code">
-    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 13l-2 2 2 2M14 13l2 2-2 2"/></svg>
-      <h2>Source Code<small>Input</small></h2><span class="tag">BaiScript</span></div>
+    <div class="ph"><h2>Source</h2><span class="info"><span id="srcinfo">0 lines</span> · <span id="cursor">Ln 1, Col 1</span></span></div>
     <div class="pb"><div class="ed"><div class="gut" id="gut"></div><div class="edwrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="BaiScript source code"></textarea></div></div></div>
-    <div class="pf"><span id="srcinfo">0 lines</span><span id="cursor">Ln 1, Col 1</span></div>
   </section>
   <section class="pane" aria-label="Program output">
-    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
-      <h2>Output<small>Execution result</small></h2><span class="tag">text</span></div>
+    <div class="ph"><h2>Output</h2><span class="info"><span id="outinfo"></span> <span id="outsteps"></span></span></div>
     <div class="pb" id="outbox"></div>
-    <div class="pf"><span id="outinfo">-</span><span id="outsteps"></span></div>
   </section>
   <section class="pane" aria-label="MIPS64 target code">
-    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
-      <h2>Target Code<small>Assembly output</small></h2>
-      <span class="tag">MIPS64</span>
+    <div class="ph"><h2>MIPS64</h2><span class="info" id="asminfo"></span>
       <button class="btn small" id="copyasm">Copy</button><button class="btn small" id="dlasm" hidden>Save .s</button></div>
     <div class="pb" id="asmbox"></div>
-    <div class="pf"><span id="asminfo">-</span><span>Paste into EduMIPS64 to run it there</span></div>
   </section>
   <section class="pane" aria-label="Machine code">
-    <div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
-      <h2>Machine Code<small>Low-level representation</small></h2><span class="tag">Binary / Hex</span>
+    <div class="ph"><h2>Machine code</h2><span class="info" id="mcinfo"></span>
       <button class="btn small" id="copyhex">Copy</button></div>
     <div class="pb" id="mcbox"></div>
-    <div class="pf"><span id="mcinfo">-</span><span>Click a row to find its source line</span></div>
   </section>
 </main>
 
@@ -463,22 +456,22 @@ function renderOutput() {
   const r = R, box = $('outbox');
   const errs = r.diagnostics.filter(d => d.severity === 'error' && d.phase !== 'runtime');
   if (errs.length) {
-    box.innerHTML = '<div class="msg"><h3>Compilation failed: ' + errs.length + ' error' + (errs.length > 1 ? 's' : '') + '</h3>The program did not run. Click a message to jump to it.<ul>' +
-      errs.slice(0, 12).map(d => `<li data-line="${d.line}">[line ${d.line}] ${esc(d.message)}</li>`).join('') + '</ul></div>';
-    $('outinfo').textContent = 'not run'; $('outsteps').textContent = '';
+    box.innerHTML = '<div class="msg"><h3>' + errs.length + ' error' + (errs.length > 1 ? 's' : '') + '</h3>The program did not run.<ul>' +
+      errs.slice(0, 12).map(d => `<li data-line="${d.line}">Line ${d.line}: ${esc(d.message)}</li>`).join('') + '</ul></div>';
+    $('outinfo').textContent = ''; $('outsteps').textContent = '';
     return;
   }
   if (!r.run) { box.innerHTML = '<div class="msg">Not run.</div>'; return; }
   const status = r.run.runtime_error
     ? '<span class="bad">Stopped by a runtime error on line ' + r.run.runtime_line + ': ' + esc(r.run.runtime_error) + '.</span>'
     : r.run.ok
-    ? '<span class="good">Program halted normally (SYSCALL 0).</span>'
+    ? '<span class="good">Done.</span>'
     : '<span class="bad">' + esc(r.run.error || 'stopped') + '</span>';
   box.innerHTML = '<pre class="out">' + (r.run.output ? esc(r.run.output) : '<span class="status">(no output)</span>') +
     '<span class="status">' + status + '</span></pre>';
   const lines = r.run.output ? r.run.output.split('\n').length - (r.run.output.endsWith('\n') ? 1 : 0) : 0;
-  $('outinfo').textContent = lines + (lines === 1 ? ' line' : ' lines') + ' · ' + r.run.output.length + ' characters';
-  $('outsteps').textContent = r.run.steps.toLocaleString() + ' instructions executed';
+  $('outinfo').textContent = lines + (lines === 1 ? ' line' : ' lines');
+  $('outsteps').textContent = '· ' + r.run.steps.toLocaleString() + ' steps';
 }
 function asmLine(line) {
   const ci = line.indexOf(';');
@@ -496,11 +489,11 @@ function asmLine(line) {
 }
 function renderAsm() {
   const r = R, box = $('asmbox');
-  if (!r.asm) { box.innerHTML = '<div class="empty">No target code: fix the errors first.</div>'; $('asminfo').textContent = '-'; return; }
+  if (!r.asm) { box.innerHTML = '<div class="empty">No target code: fix the errors first.</div>'; $('asminfo').textContent = ''; return; }
   const lines = r.asm.replace(/\n$/, '').split('\n'), CAP = 6000;
   box.innerHTML = '<div class="asm">' + lines.slice(0, CAP).map((l, i) => `<div data-src="${r.asm_map[i] || 0}">${asmLine(l) || ' '}</div>`).join('') + '</div>' +
     (lines.length > CAP ? `<div class="empty">Showing the first ${CAP.toLocaleString()} of ${lines.length.toLocaleString()} lines. Copy and Save include all of them.</div>` : '');
-  $('asminfo').textContent = r.stats.instructions + ' instructions · ' + r.stats.data_bytes + ' bytes of data';
+  $('asminfo').textContent = r.stats.instructions + ' instructions · ' + r.stats.data_bytes + ' B data';
 }
 function markAsm(line) {
   let first = null;
@@ -524,7 +517,7 @@ function fieldBits(m) {
 }
 function renderMachine() {
   const r = R, box = $('mcbox');
-  if (!r.machine.length) { box.innerHTML = '<div class="empty">No machine code yet.</div>'; $('mcinfo').textContent = '-'; return; }
+  if (!r.machine.length) { box.innerHTML = '<div class="empty">No machine code yet.</div>'; $('mcinfo').textContent = ''; return; }
   let rows = '';
   for (const m of r.machine.slice(0, 5000)) {
     if (m.label) rows += `<tr class="lab"><td colspan="4">${esc(m.label)}:</td></tr>`;
@@ -682,7 +675,7 @@ let saved = null;
 try { saved = localStorage.getItem('baiscript-src'); } catch (e) {}
 src.value = saved && saved.trim() ? saved : SAMPLES[0].code;
 paint(); cursorInfo();
-$('outbox').innerHTML = '<div class="msg">Press <b>Compile &amp; Run</b> (or Ctrl+Enter) to compile this program.</div>';
+$('outbox').innerHTML = '<div class="msg">Press Run (Ctrl+Enter) to compile this program.</div>';
 ['asmbox', 'mcbox'].forEach(id => $(id).innerHTML = '<div class="empty">Nothing compiled yet.</div>');
 $('tp').innerHTML = '<div class="empty">Compile the program to see each phase here.</div>';
 markStale(true);
