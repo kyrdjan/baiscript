@@ -14,9 +14,9 @@
    COLOUR and TYPE: two greys + one accent (#dd4318) for keywords, Run and focus; IBM Plex Sans + Mono.
    LAYOUT: one thin top bar, a 2x2 grid of panes joined by 1px lines, inspector below; one column under 900px. */
 :root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0b0d12);--pane:light-dark(#ffffff,#0b0d12);--pane2:light-dark(#ffffff,#0b0d12);
+ --bg:light-dark(#f4f5f7,#11141b);--pane:light-dark(#f4f5f7,#11141b);--pane2:light-dark(#f4f5f7,#11141b);--edbg:light-dark(#ffffff,#0a0c10);
  --line:light-dark(#e6e8ec,#1c2029);--ink:light-dark(#16181d,#d7dbe3);--mute:light-dark(#8a909c,#6b7280);
- --accent:#dd4318;--accent-ink:#fff;--sel:light-dark(#f4f5f7,#151a24);
+ --accent:#dd4318;--accent-ink:#fff;--sel:light-dark(#e9ebef,#1c2230);
  --kw:var(--accent);--num:var(--ink);--str:light-dark(#2f7a4f,#8fd1a8);--com:var(--mute);--op:var(--mute);
  --reg:var(--ink);--mn:var(--ink);--lab:var(--ink);--dir:var(--mute);
  --err:light-dark(#c81e1e,#ff7070);--warn:light-dark(#a16207,#e0b84a);--ok:light-dark(#2f7a4f,#6fcf97);
@@ -54,6 +54,7 @@ label.chk input{width:15px;height:15px;accent-color:var(--accent)}
 /* panes: a 2x2 grid split by hairlines */
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
 .pane{background:var(--pane);display:flex;flex-direction:column;height:420px;overflow:hidden}
+.pane.src{background:var(--edbg)}
 .ph{display:flex;align-items:center;gap:10px;padding:7px 14px 5px;min-height:34px}
 .ph h2{font-size:12.5px;margin:0;font-weight:500;color:var(--mute)}
 .ph .info{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -153,7 +154,7 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 
 
 <main class="grid">
-  <section class="pane" aria-label="Source code">
+  <section class="pane src" aria-label="Source code">
     <div class="ph"><h2>Source</h2><span class="info"><span id="srcinfo">0 lines</span> · <span id="cursor">Ln 1, Col 1</span></span></div>
     <div class="pb"><div class="ed"><div class="gut" id="gut"></div><div class="edwrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="BaiScript source code"></textarea></div></div></div>
   </section>
