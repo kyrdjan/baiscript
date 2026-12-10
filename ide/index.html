@@ -11,12 +11,12 @@
 /* VOICE: minimal, quiet tool: content first, chrome almost invisible.
    IDEA: an editor split into four panes by hairlines, like a plain text workbench.
    PICTURE: the panes themselves; the phase line is text with status dots.
-   COLOUR and TYPE: two greys + one accent (pink) for keywords, Run and focus; IBM Plex Sans + Mono.
+   COLOUR and TYPE: two greys + one accent (#dd4318) for keywords, Run and focus; IBM Plex Sans + Mono.
    LAYOUT: one thin top bar, a 2x2 grid of panes joined by 1px lines, inspector below; one column under 900px. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0b0d12);--pane:light-dark(#ffffff,#0b0d12);--pane2:light-dark(#ffffff,#0b0d12);
  --line:light-dark(#e6e8ec,#1c2029);--ink:light-dark(#16181d,#d7dbe3);--mute:light-dark(#8a909c,#6b7280);
- --accent:light-dark(#d6336c,#ff6b95);--accent-ink:#fff;--sel:light-dark(#f4f5f7,#151a24);
+ --accent:#dd4318;--accent-ink:#fff;--sel:light-dark(#f4f5f7,#151a24);
  --kw:var(--accent);--num:var(--ink);--str:light-dark(#2f7a4f,#8fd1a8);--com:var(--mute);--op:var(--mute);
  --reg:var(--ink);--mn:var(--ink);--lab:var(--ink);--dir:var(--mute);
  --err:light-dark(#c81e1e,#ff7070);--warn:light-dark(#a16207,#e0b84a);--ok:light-dark(#2f7a4f,#6fcf97);
@@ -67,7 +67,7 @@ label.chk input{width:15px;height:15px;accent-color:var(--accent)}
 .edwrap pre,.edwrap textarea{position:absolute;inset:0;margin:0;padding:8px 14px 8px 6px;font:14px/21px "IBM Plex Mono",monospace;white-space:pre;tab-size:4;overflow:auto;border:0;letter-spacing:0}
 .edwrap pre{pointer-events:none;color:var(--ink)}
 .edwrap textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none}
-.edwrap textarea::selection{background:light-dark(rgba(214,51,108,.16),rgba(255,107,149,.22));color:transparent}
+.edwrap textarea::selection{background:light-dark(rgba(221,67,24,.16),rgba(221,67,24,.28));color:transparent}
 .hl-line{display:inline-block;min-width:100%}
 .hl-line.e{background:var(--errbg)}.hl-line.w{background:var(--warnbg)}.hl-line.sel{background:var(--sel)}
 .t-kw{color:var(--kw);font-weight:500}.t-num{color:var(--num)}.t-str{color:var(--str)}.t-com{color:var(--com)}.t-op{color:var(--op)}
