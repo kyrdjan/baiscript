@@ -27,16 +27,18 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 code,pre,textarea,.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 button,select{font:inherit;color:inherit}
-/* minimalist scrollbars: thin, no track, a faint thumb that darkens on hover */
-*{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
-*:hover{scrollbar-color:var(--thumb-hover) transparent}
-::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+/* minimalist scrollbars: a thin flat rectangle that only shows where you are; no track, no arrow buttons.
+   Chrome/Edge/Safari use the ::-webkit-scrollbar rules (setting scrollbar-color would switch them back
+   to the default bar with arrows), so the standard properties are applied only where those rules don't exist. */
+::-webkit-scrollbar{width:6px;height:6px;background:transparent}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background:var(--thumb-hover);background-clip:padding-box}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:0}
+::-webkit-scrollbar-thumb:hover{background:var(--thumb-hover)}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}
 /* the highlight layer under the editor keeps its (invisible) scrollbar so both layers scroll in step */
-.edwrap pre{scrollbar-color:transparent transparent}
 .edwrap pre::-webkit-scrollbar-thumb{background:transparent}
+@supports not selector(::-webkit-scrollbar){.edwrap pre{scrollbar-color:transparent transparent}}
 button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* top bar */
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(2vw,14px);border-bottom:1px solid var(--line)}
