@@ -50,7 +50,7 @@ async def main():
         R['undo_after_tab'] = repr(await pg.input_value('#src'))
         # 8. runtime error visibility
         await pg.fill('#src', 'ENTEGER z = 0!\nPRENT "a"!\nPRENT 5 / z!'); await pg.click('#run'); await pg.wait_for_timeout(1000)
-        R['runtime_error_chip'] = await pg.inner_text('#phases .chip:last-child')
+        R['runtime_error_tab_dot'] = await pg.get_attribute('.tab[data-tab=problems] i', 'class')
         R['runtime_error_in_problems'] = 'division' in (await pg.inner_text('#tp')).lower()
         R['errors'] = errs
         for k, v in R.items(): print(f'{k}: {v}')

@@ -103,6 +103,8 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .tab .cnt{margin-left:5px;font-size:12px;color:var(--mute)}
 .tab .cnt.e{color:var(--err)}
+.tab i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--line);margin-right:7px;vertical-align:middle}
+.tab i.ok{background:var(--ok)}.tab i.err{background:var(--err)}.tab i.warn{background:var(--warn)}
 .tp{height:380px;overflow:auto;padding:0 max(2vw,14px)}
 .tp .bar{display:flex;gap:8px;padding:8px 0;font-size:12.5px;color:var(--mute)}
 .diag{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;font-size:13px}
@@ -149,7 +151,6 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
   </div>
 </header>
 
-<nav class="phases" id="phases" aria-label="Compiler phases"></nav>
 
 <main class="grid">
   <section class="pane" aria-label="Source code">
@@ -407,7 +408,7 @@ let R = null;
 let tab = 'problems', tacView = 'opt';
 const TABS = [
   ['problems', 'Problems'], ['tokens', 'Tokens'], ['ast', 'Syntax Tree'], ['symbols', 'Symbol Table'],
-  ['tac', 'Intermediate Code'], ['data', 'Data Memory'], ['stats', 'Statistics'], ['about', 'Language']
+  ['tac', 'TAC'], ['data', 'Data Memory'], ['stats', 'Statistics'], ['about', 'Language']
 ];
 function showFatal(msg) {
   const blocked = /WebAssembly|wasm|Content Security Policy|CompileError/i.test(msg);
@@ -430,26 +431,22 @@ function render(r) {
   renderPhases(); renderOutput(); renderAsm(); renderMachine(); renderTabs(); renderTab();
 }
 function count(sev, phase) { return R.diagnostics.filter(d => d.severity === sev && (!phase || d.phase === phase)).length; }
+/* status of each compiler phase, shown as a dot and a short note on its tab */
+let phase = {};
 function renderPhases() {
   const r = R, st = r.stage;
-  const order = ['lexical', 'syntax', 'semantic', 'done'];
-  const reached = p => order.indexOf(st) >= order.indexOf(p);
-  const chip = (id, name, state, info) =>
-    `<button class="chip ${state}" data-tab="${id}"><i></i><b>${name}</b><span>${esc(info)}</span></button>`;
   const lexE = count('error', 'lexical'), synE = count('error', 'syntax'), semE = count('error', 'semantic'), semW = count('warning', 'semantic');
-  const code = r.machine.length > 0;
-  const parts = [
-    chip('tokens', 'Lexer', lexE ? 'err' : 'ok', lexE ? lexE + ' error' + (lexE > 1 ? 's' : '') : r.stats.tokens + ' tokens'),
-    chip('ast', 'Parser', st === 'lexical' ? '' : synE ? 'err' : 'ok', st === 'lexical' ? 'skipped' : synE ? synE + ' error' + (synE > 1 ? 's' : '') : 'syntax tree'),
-    chip('symbols', 'Semantic', semE ? 'err' : !reached('semantic') && st !== 'semantic' ? '' : semW ? 'warn' : 'ok',
-      semE ? semE + ' error' + (semE > 1 ? 's' : '') : (st === 'lexical' || st === 'syntax') ? 'skipped' : r.stats.symbols + ' symbols' + (semW ? ', ' + semW + ' warning' + (semW > 1 ? 's' : '') : '')),
-    chip('tac', 'Intermediate', code ? 'ok' : '', code ? r.stats.tac + ' TAC' : 'skipped'),
-    chip('tac', 'Optimizer', code && r.optimized ? 'ok' : '', !code ? 'skipped' : r.optimized ? r.optimizations.length + ' changes' : 'off'),
-    chip('data', 'MIPS64', code ? 'ok' : '', code ? r.stats.instructions + ' instructions' : 'skipped'),
-    chip('data', 'Machine code', code ? 'ok' : '', code ? r.stats.code_bytes + ' bytes' : 'skipped'),
-    chip('problems', 'Run', r.run ? (r.run.ok && !r.run.runtime_error ? 'ok' : 'err') : '', r.run ? (r.run.runtime_error ? 'runtime error' : r.run.ok ? 'halted' : 'stopped') : 'skipped')
-  ];
-  $('phases').innerHTML = parts.join('<span class="arrow">&#9656;</span>');
+  const errs = count('error'), warns = count('warning');
+  const code = r.machine.length > 0, n = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
+  phase = {
+    problems: [errs ? 'err' : warns ? 'warn' : 'ok', String(errs + warns)],
+    tokens:   [lexE ? 'err' : 'ok', lexE ? n(lexE, 'error') : String(r.stats.tokens)],
+    ast:      [st === 'lexical' ? '' : synE ? 'err' : 'ok', st === 'lexical' ? 'skipped' : synE ? n(synE, 'error') : ''],
+    symbols:  [semE ? 'err' : (st === 'lexical' || st === 'syntax') ? '' : semW ? 'warn' : 'ok',
+               semE ? n(semE, 'error') : (st === 'lexical' || st === 'syntax') ? 'skipped' : String(r.stats.symbols)],
+    tac:      [code ? 'ok' : '', code ? r.stats.tac + ' · ' + n(r.optimizations.length, 'optimization') : 'skipped'],
+    data:     [code ? 'ok' : '', code ? r.stats.data_bytes + ' B' : 'skipped']
+  };
 }
 function renderOutput() {
   const r = R, box = $('outbox');
@@ -530,13 +527,11 @@ function renderMachine() {
   $('mcinfo').textContent = r.machine.length + ' words · ' + r.stats.code_bytes + ' bytes';
 }
 function renderTabs() {
-  const errs = count('error'), warns = count('warning');
   $('tabs').innerHTML = TABS.map(([id, name]) => {
-    let c = '';
-    if (id === 'problems') c = `<span class="cnt${errs ? ' e' : ''}">${errs + warns}</span>`;
-    if (id === 'tokens') c = `<span class="cnt">${R.tokens.length}</span>`;
-    if (id === 'symbols') c = `<span class="cnt">${R.symbols.length}</span>`;
-    return `<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab === id}">${name}${c}</button>`;
+    const p = phase[id];
+    const dot = p ? `<i class="${p[0]}"></i>` : '';
+    const note = p && p[1] ? `<span class="cnt${p[0] === 'err' ? ' e' : ''}">${esc(p[1])}</span>` : '';
+    return `<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab === id}">${dot}${name}${note}</button>`;
   }).join('');
 }
 /* syntax tree: the first levels are open; deeper branches are built when opened */
