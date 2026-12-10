@@ -689,14 +689,22 @@ $('sample').onchange = e => {
   try { localStorage.setItem('baiscript-src', src.value); } catch (err) {}
   src.scrollTop = 0;
   clearResults();
-  e.target.value = '';
+  /* keep the chosen sample's name showing in the dropdown */
 };
+/* the dropdown names the sample only while the editor still holds it unchanged;
+   once edited it goes back to "Sample programs..." so the same sample can be reloaded */
+function syncSampleName() {
+  const i = SAMPLES.findIndex(s => s.code === src.value);
+  $('sample').value = i < 0 ? '' : String(i);
+}
+src.addEventListener('input', syncSampleName);
 
 let saved = null;
 try { saved = localStorage.getItem('baiscript-src'); } catch (e) {}
 src.value = saved && saved.trim() ? saved : SAMPLES[0].code;
 paint(); cursorInfo();
 clearResults();
+syncSampleName();
 }
 </script>
 </body>
