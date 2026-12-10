@@ -353,6 +353,8 @@ function cursorInfo() {
 }
 let typingTimer = null;
 src.addEventListener('input', () => {
+  const editedLine = src.value.slice(0, src.selectionStart).split('\n').length;
+  delete lineMarks[editedLine];
   paint(); cursorInfo();
   try { localStorage.setItem('baiscript-src', src.value); } catch (e) {}
   markStale(true);
@@ -657,14 +659,24 @@ function markStale(on) {
 }
 $('run').onclick = runNow;
 $('sample').innerHTML = '<option value="">Sample programs...</option>' + SAMPLES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
+/* a new program: results of the old one (errors, output, code) no longer apply */
+function clearResults() {
+  R = null; lineMarks = {}; selLine = 0; phase = {};
+  $('outbox').innerHTML = '<div class="msg">Press Run (Ctrl+Enter) to compile this program.</div>';
+  ['asmbox', 'mcbox'].forEach(id => $(id).innerHTML = '<div class="empty">Nothing compiled yet.</div>');
+  ['outinfo', 'outsteps', 'asminfo', 'mcinfo'].forEach(id => $(id).textContent = '');
+  $('tabs').innerHTML = TABS.map(([id, name]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab === id}">${name}</button>`).join('');
+  $('tp').innerHTML = '<div class="empty">Compile the program to see each phase here.</div>';
+  paint();
+  markStale(true);
+}
 $('sample').onchange = e => {
   const i = e.target.value;
   if (i === '') return;
   src.value = SAMPLES[+i].code;
-  selLine = 0;
   try { localStorage.setItem('baiscript-src', src.value); } catch (err) {}
   src.scrollTop = 0;
-  paint(); markStale(true);
+  clearResults();
   e.target.value = '';
 };
 
@@ -672,10 +684,7 @@ let saved = null;
 try { saved = localStorage.getItem('baiscript-src'); } catch (e) {}
 src.value = saved && saved.trim() ? saved : SAMPLES[0].code;
 paint(); cursorInfo();
-$('outbox').innerHTML = '<div class="msg">Press Run (Ctrl+Enter) to compile this program.</div>';
-['asmbox', 'mcbox'].forEach(id => $(id).innerHTML = '<div class="empty">Nothing compiled yet.</div>');
-$('tp').innerHTML = '<div class="empty">Compile the program to see each phase here.</div>';
-markStale(true);
+clearResults();
 }
 </script>
 </body>
