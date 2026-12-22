@@ -1,0 +1,7 @@
+hunt_keyword_typos.bai:1:1: error: 'kung' is not declared; did you mean KUNG? (BaiScript keywords are written in capital letters)
+hunt_keyword_typos.bai:2:1: error: 'if' is not a BaiScript keyword; did you mean KUNG?
+hunt_keyword_typos.bai:3:19: error: 'KUNDI' is not a BaiScript keyword; did you mean KUNDILI?
+hunt_keyword_typos.bai:4:1: error: 'printf' is not a BaiScript keyword; did you mean PRENT?
+hunt_keyword_typos.bai:5:1: error: 'int' is not a BaiScript keyword; did you mean ENTEGER?
+hunt_keyword_typos.bai:7:7: error: 'totl' is not declared; did you mean 'total'?
+6 error(s); no code generated.

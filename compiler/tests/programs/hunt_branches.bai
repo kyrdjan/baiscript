@@ -1,0 +1,13 @@
+// constant conditions and empty bodies: the optimizer must not change results
+ENTEGER a = 0, b = 3, c = 5, i = 0, n = 0!
+SAMTANG (i <= 5 OR 0) { n += i! i++! }
+PRENT n, " "!
+SAMTANG ((n++ < 3) UG 0) PRENT "x"!
+PRENT n, " "!
+KUNG (a++ UG 0) PRENT "y"! KUNDILI PRENT "z"!
+KUNG (b > 2 OR 1) { c = c * 2! }
+KUNG (DILI (a UG 0)) c++!
+i = 0!
+SAMTANG (i < 4 UG (a++ OR b++ OR 1)) i++!
+PRENT a, " ", b, " ", c, "\n"!
+a = 1! b = a! a = 7! PRENT b, a, "\n"!

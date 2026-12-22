@@ -1,0 +1,2 @@
+hunt_bang_before_brace.bai:3:12: error: expected '!' at the end of the statement (before '}')
+1 error(s); no code generated.

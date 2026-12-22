@@ -15,7 +15,7 @@ usage: fuzz.py [count] [seed] [mode]     mode: expr | prog | both
 """
 import os, random, subprocess, sys, tempfile
 
-BAIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'baic')
+BAIC = os.environ.get('BAIC') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'baic')
 C_PRELUDE = r'''#include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>

@@ -704,3 +704,78 @@ void program_asm_text(Program *p, Buf *b) {
     buf_putc(b, '\n');
   }
 }
+
+/* ------------------------------------------------------------ MIPS peephole (only when optimizing)
+ * Removes instructions that cannot change what the program does:
+ *   sd rX, v ; ld rX, v        the value is still in rX: drop the load
+ *   sd rX, v ; ld rY, v        becomes daddu rY, rX, r0 (no memory access)
+ *   beq/bne/j L ; nop ; L:     a branch to the very next instruction
+ *   beq/bne L ; nop ; j L      the conditional branch goes where the jump goes anyway
+ *   j L ; nop ; <code>         code after a jump that no label leads to can never run
+ * and labels that no branch uses any more. Comments of removed instructions move to the next one. */
+static int is_branch(MOp op) { return op == M_BEQ || op == M_BNE || op == M_J; }
+static int next_real(Program *p, const char *dead, int i) {   /* next instruction that is not a comment */
+  for (int k = i; k < p->ncode; k++) if (!dead[k] && p->code[k].op != M_COMMENT) return k;
+  return p->ncode;
+}
+void mips_peephole(Program *p) {
+  char *dead = xmalloc(p->ncode + 1);
+  memset(dead, 0, p->ncode + 1);
+  int *refs = xmalloc((p->nlabels + 1) * sizeof(int));
+  for (int changed = 1; changed; ) {
+    changed = 0;
+    memset(refs, 0, (p->nlabels + 1) * sizeof(int));
+    for (int i = 0; i < p->ncode; i++)
+      if (!dead[i] && is_branch(p->code[i].op) && p->code[i].code_label >= 0) refs[p->code[i].code_label]++;
+    for (int i = 0; i < p->ncode; i++) {
+      if (dead[i]) continue;
+      MInstr *m = &p->code[i];
+      if (m->op == M_LABEL && m->code_label >= 0 && refs[m->code_label] == 0) { dead[i] = 1; changed = 1; continue; }
+      if (m->op == M_SD && m->rs == 0 && m->data_label >= 0) {
+        int j = next_real(p, dead, i + 1);
+        if (j < p->ncode && p->code[j].op == M_LD && p->code[j].rs == 0 &&
+            p->code[j].data_label == m->data_label && p->code[j].imm == m->imm) {
+          if (p->code[j].rt == m->rt) dead[j] = 1;
+          else { MInstr *l = &p->code[j]; int rt = l->rt; l->op = M_DADDU; l->rd = rt; l->rs = m->rt; l->rt = 0; l->data_label = -1; l->imm = 0; }
+          changed = 1;
+        }
+        continue;
+      }
+      if (!is_branch(m->op)) continue;
+      int nop = next_real(p, dead, i + 1);
+      if (nop >= p->ncode || p->code[nop].op != M_NOP) continue;
+      /* labels right after the delay-slot nop */
+      int k = nop + 1, lands_next = 0;
+      for (; k < p->ncode; k++) {
+        if (dead[k] || p->code[k].op == M_COMMENT) continue;
+        if (p->code[k].op != M_LABEL) break;
+        if (p->code[k].code_label == m->code_label) lands_next = 1;
+      }
+      if (lands_next) { dead[i] = dead[nop] = 1; changed = 1; continue; }
+      int after = next_real(p, dead, nop + 1);
+      if ((m->op == M_BEQ || m->op == M_BNE) && after < p->ncode && p->code[after].op == M_J &&
+          p->code[after].code_label == m->code_label) { dead[i] = dead[nop] = 1; changed = 1; continue; }
+      if (m->op == M_J) {
+        for (int q = nop + 1; q < p->ncode && p->code[q].op != M_LABEL; q++)
+          if (!dead[q] && p->code[q].op != M_COMMENT) { dead[q] = 1; changed = 1; }
+      }
+    }
+  }
+  /* compact, keeping the comment (and source line) of a removed instruction on the next one */
+  int w = 0;
+  char *carry = NULL;
+  for (int i = 0; i < p->ncode; i++) {
+    MInstr m = p->code[i];
+    if (dead[i]) {
+      if (m.comment && m.op != M_LABEL && !carry) carry = m.comment;
+      continue;
+    }
+    if (carry && m.op != M_LABEL && m.op != M_COMMENT) {
+      if (!m.comment) m.comment = carry;
+      carry = NULL;
+    }
+    p->code[w++] = m;
+  }
+  p->ncode = w;
+  free(dead); free(refs);
+}

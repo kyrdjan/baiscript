@@ -71,6 +71,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "bai.h"
 
 int real_yylex(void);
@@ -92,7 +93,7 @@ static Node *mk_var(char *name, int line, int col) {
   return n;
 }
 
-#line 96 "src/parser.tab.c"
+#line 97 "src/parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -574,14 +575,14 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    62,    62,    66,    67,    71,    72,    76,    78,    79,
-      83,    84,    86,    91,    92,    93,    94,    95,    96,   100,
-     104,   108,   109,   113,   114,   118,   119,   123,   124,   128,
-     129,   133,   134,   138,   139,   143,   144,   145,   146,   147,
-     148,   152,   153,   157,   158,   162,   163,   164,   168,   169,
-     170,   171,   172,   176,   177,   178,   182,   183,   184,   185,
-     189,   190,   191,   192,   193,   194,   195,   196,   200,   201,
-     202
+       0,    63,    63,    67,    68,    72,    73,    77,    79,    80,
+      84,    85,    87,    92,    93,    94,    95,    96,    97,   101,
+     105,   109,   110,   114,   115,   119,   120,   124,   125,   129,
+     130,   134,   135,   139,   140,   144,   145,   146,   147,   148,
+     149,   153,   154,   158,   159,   163,   164,   165,   169,   170,
+     171,   172,   173,   177,   178,   179,   183,   184,   185,   186,
+     190,   191,   192,   193,   194,   195,   197,   198,   202,   203,
+     204
 };
 #endif
 
@@ -1412,421 +1413,422 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* program: statement_list  */
-#line 62 "src/parser.y"
+#line 63 "src/parser.y"
                                         { (yyvsp[0].node)->kind = N_PROGRAM; (yyvsp[0].node)->line = 1; g_ast = (yyvsp[0].node); (yyval.node) = (yyvsp[0].node); }
-#line 1418 "src/parser.tab.c"
+#line 1419 "src/parser.tab.c"
     break;
 
   case 3: /* statement_list: statement_list statement  */
-#line 66 "src/parser.y"
+#line 67 "src/parser.y"
                                         { node_add((yyvsp[-1].node), (yyvsp[0].node)); (yyval.node) = (yyvsp[-1].node); }
-#line 1424 "src/parser.tab.c"
+#line 1425 "src/parser.tab.c"
     break;
 
   case 4: /* statement_list: %empty  */
-#line 67 "src/parser.y"
+#line 68 "src/parser.y"
                                         { (yyval.node) = node_new(N_BLOCK, yylineno, 0); }
-#line 1430 "src/parser.tab.c"
+#line 1431 "src/parser.tab.c"
     break;
 
   case 5: /* statement: matched  */
-#line 71 "src/parser.y"
+#line 72 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1436 "src/parser.tab.c"
+#line 1437 "src/parser.tab.c"
     break;
 
   case 6: /* statement: unmatched  */
-#line 72 "src/parser.y"
+#line 73 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1442 "src/parser.tab.c"
+#line 1443 "src/parser.tab.c"
     break;
 
   case 7: /* matched: "KUNG" '(' expression ')' matched "KUNDILI" matched  */
-#line 77 "src/parser.y"
+#line 78 "src/parser.y"
                                         { (yyval.node) = node_new(N_IF, (yylsp[-6]).first_line, (yylsp[-6]).first_column); (yyval.node)->a = (yyvsp[-4].node); (yyval.node)->b = (yyvsp[-2].node); (yyval.node)->c = (yyvsp[0].node); }
-#line 1448 "src/parser.tab.c"
+#line 1449 "src/parser.tab.c"
     break;
 
   case 8: /* matched: "SAMTANG" '(' expression ')' matched  */
-#line 78 "src/parser.y"
+#line 79 "src/parser.y"
                                         { (yyval.node) = node_new(N_WHILE, (yylsp[-4]).first_line, (yylsp[-4]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1454 "src/parser.tab.c"
+#line 1455 "src/parser.tab.c"
     break;
 
   case 9: /* matched: simple_statement  */
-#line 79 "src/parser.y"
+#line 80 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1460 "src/parser.tab.c"
+#line 1461 "src/parser.tab.c"
     break;
 
   case 10: /* unmatched: "KUNG" '(' expression ')' statement  */
-#line 83 "src/parser.y"
+#line 84 "src/parser.y"
                                         { (yyval.node) = node_new(N_IF, (yylsp[-4]).first_line, (yylsp[-4]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1466 "src/parser.tab.c"
+#line 1467 "src/parser.tab.c"
     break;
 
   case 11: /* unmatched: "KUNG" '(' expression ')' matched "KUNDILI" unmatched  */
-#line 85 "src/parser.y"
+#line 86 "src/parser.y"
                                         { (yyval.node) = node_new(N_IF, (yylsp[-6]).first_line, (yylsp[-6]).first_column); (yyval.node)->a = (yyvsp[-4].node); (yyval.node)->b = (yyvsp[-2].node); (yyval.node)->c = (yyvsp[0].node); }
-#line 1472 "src/parser.tab.c"
+#line 1473 "src/parser.tab.c"
     break;
 
   case 12: /* unmatched: "SAMTANG" '(' expression ')' unmatched  */
-#line 87 "src/parser.y"
+#line 88 "src/parser.y"
                                         { (yyval.node) = node_new(N_WHILE, (yylsp[-4]).first_line, (yylsp[-4]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1478 "src/parser.tab.c"
+#line 1479 "src/parser.tab.c"
     break;
 
   case 13: /* simple_statement: declaration '!'  */
-#line 91 "src/parser.y"
+#line 92 "src/parser.y"
                                         { (yyval.node) = (yyvsp[-1].node); }
-#line 1484 "src/parser.tab.c"
+#line 1485 "src/parser.tab.c"
     break;
 
   case 14: /* simple_statement: expression '!'  */
-#line 92 "src/parser.y"
+#line 93 "src/parser.y"
                                         { (yyval.node) = node_new(N_EXPR_STMT, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->a = (yyvsp[-1].node); }
-#line 1490 "src/parser.tab.c"
+#line 1491 "src/parser.tab.c"
     break;
 
   case 15: /* simple_statement: printing '!'  */
-#line 93 "src/parser.y"
+#line 94 "src/parser.y"
                                         { (yyval.node) = (yyvsp[-1].node); }
-#line 1496 "src/parser.tab.c"
+#line 1497 "src/parser.tab.c"
     break;
 
   case 16: /* simple_statement: block  */
-#line 94 "src/parser.y"
+#line 95 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1502 "src/parser.tab.c"
+#line 1503 "src/parser.tab.c"
     break;
 
   case 17: /* simple_statement: '!'  */
-#line 95 "src/parser.y"
+#line 96 "src/parser.y"
                                         { (yyval.node) = node_new(N_EMPTY, (yylsp[0]).first_line, (yylsp[0]).first_column); }
-#line 1508 "src/parser.tab.c"
+#line 1509 "src/parser.tab.c"
     break;
 
   case 18: /* simple_statement: error '!'  */
-#line 96 "src/parser.y"
+#line 97 "src/parser.y"
                                         { (yyval.node) = node_new(N_EMPTY, (yylsp[0]).first_line, (yylsp[0]).first_column); yyerrok; }
-#line 1514 "src/parser.tab.c"
+#line 1515 "src/parser.tab.c"
     break;
 
   case 19: /* block: '{' statement_list '}'  */
-#line 100 "src/parser.y"
+#line 101 "src/parser.y"
                                         { (yyval.node) = (yyvsp[-1].node); (yyval.node)->kind = N_BLOCK; (yyval.node)->line = (yylsp[-2]).first_line; (yyval.node)->col = (yylsp[-2]).first_column; }
-#line 1520 "src/parser.tab.c"
+#line 1521 "src/parser.tab.c"
     break;
 
   case 20: /* declaration: "ENTEGER" declarator_list  */
-#line 104 "src/parser.y"
+#line 105 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); (yyval.node)->line = (yylsp[-1]).first_line; (yyval.node)->col = (yylsp[-1]).first_column; }
-#line 1526 "src/parser.tab.c"
+#line 1527 "src/parser.tab.c"
     break;
 
   case 21: /* declarator_list: declarator_list ',' declarator  */
-#line 108 "src/parser.y"
+#line 109 "src/parser.y"
                                         { node_add((yyvsp[-2].node), (yyvsp[0].node)); (yyval.node) = (yyvsp[-2].node); }
-#line 1532 "src/parser.tab.c"
+#line 1533 "src/parser.tab.c"
     break;
 
   case 22: /* declarator_list: declarator  */
-#line 109 "src/parser.y"
+#line 110 "src/parser.y"
                                         { (yyval.node) = node_new(N_DECL, (yylsp[0]).first_line, (yylsp[0]).first_column); node_add((yyval.node), (yyvsp[0].node)); }
-#line 1538 "src/parser.tab.c"
+#line 1539 "src/parser.tab.c"
     break;
 
   case 23: /* declarator: "identifier"  */
-#line 113 "src/parser.y"
+#line 114 "src/parser.y"
                                         { (yyval.node) = node_new(N_DECLARATOR, (yylsp[0]).first_line, (yylsp[0]).first_column); (yyval.node)->name = (yyvsp[0].sval); }
-#line 1544 "src/parser.tab.c"
+#line 1545 "src/parser.tab.c"
     break;
 
   case 24: /* declarator: "identifier" '=' assign_expr  */
-#line 114 "src/parser.y"
+#line 115 "src/parser.y"
                                         { (yyval.node) = node_new(N_DECLARATOR, (yylsp[-2]).first_line, (yylsp[-2]).first_column); (yyval.node)->name = (yyvsp[-2].sval); (yyval.node)->a = (yyvsp[0].node); }
-#line 1550 "src/parser.tab.c"
+#line 1551 "src/parser.tab.c"
     break;
 
   case 25: /* printing: "PRENT" print_list  */
-#line 118 "src/parser.y"
+#line 119 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); (yyval.node)->line = (yylsp[-1]).first_line; (yyval.node)->col = (yylsp[-1]).first_column; }
-#line 1556 "src/parser.tab.c"
+#line 1557 "src/parser.tab.c"
     break;
 
   case 26: /* printing: "PRENT"  */
-#line 119 "src/parser.y"
+#line 120 "src/parser.y"
                                         { (yyval.node) = node_new(N_PRINT, (yylsp[0]).first_line, (yylsp[0]).first_column); }
-#line 1562 "src/parser.tab.c"
+#line 1563 "src/parser.tab.c"
     break;
 
   case 27: /* print_list: print_list ',' print_item  */
-#line 123 "src/parser.y"
+#line 124 "src/parser.y"
                                         { node_add((yyvsp[-2].node), (yyvsp[0].node)); (yyval.node) = (yyvsp[-2].node); }
-#line 1568 "src/parser.tab.c"
+#line 1569 "src/parser.tab.c"
     break;
 
   case 28: /* print_list: print_item  */
-#line 124 "src/parser.y"
+#line 125 "src/parser.y"
                                         { (yyval.node) = node_new(N_PRINT, (yylsp[0]).first_line, (yylsp[0]).first_column); node_add((yyval.node), (yyvsp[0].node)); }
-#line 1574 "src/parser.tab.c"
+#line 1575 "src/parser.tab.c"
     break;
 
   case 29: /* print_item: "string literal"  */
-#line 128 "src/parser.y"
+#line 129 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1580 "src/parser.tab.c"
+#line 1581 "src/parser.tab.c"
     break;
 
   case 30: /* print_item: assign_expr  */
-#line 129 "src/parser.y"
+#line 130 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1586 "src/parser.tab.c"
+#line 1587 "src/parser.tab.c"
     break;
 
   case 31: /* expression: expression ',' assign_expr  */
-#line 133 "src/parser.y"
+#line 134 "src/parser.y"
                                         { (yyval.node) = node_new(N_COMMA, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1592 "src/parser.tab.c"
+#line 1593 "src/parser.tab.c"
     break;
 
   case 32: /* expression: assign_expr  */
-#line 134 "src/parser.y"
+#line 135 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1598 "src/parser.tab.c"
+#line 1599 "src/parser.tab.c"
     break;
 
   case 33: /* assign_expr: or_expr  */
-#line 138 "src/parser.y"
+#line 139 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1604 "src/parser.tab.c"
+#line 1605 "src/parser.tab.c"
     break;
 
   case 34: /* assign_expr: "identifier" assign_op assign_expr  */
-#line 139 "src/parser.y"
+#line 140 "src/parser.y"
                                         { (yyval.node) = node_new(N_ASSIGN, (yylsp[-2]).first_line, (yylsp[-2]).first_column); (yyval.node)->name = (yyvsp[-2].sval); (yyval.node)->op = (yyvsp[-1].op); (yyval.node)->a = (yyvsp[0].node); }
-#line 1610 "src/parser.tab.c"
+#line 1611 "src/parser.tab.c"
     break;
 
   case 35: /* assign_op: '='  */
-#line 143 "src/parser.y"
+#line 144 "src/parser.y"
                                         { (yyval.op) = 0; }
-#line 1616 "src/parser.tab.c"
+#line 1617 "src/parser.tab.c"
     break;
 
   case 36: /* assign_op: "'+='"  */
-#line 144 "src/parser.y"
+#line 145 "src/parser.y"
                                         { (yyval.op) = OP_ADD; }
-#line 1622 "src/parser.tab.c"
+#line 1623 "src/parser.tab.c"
     break;
 
   case 37: /* assign_op: "'-='"  */
-#line 145 "src/parser.y"
+#line 146 "src/parser.y"
                                         { (yyval.op) = OP_SUB; }
-#line 1628 "src/parser.tab.c"
+#line 1629 "src/parser.tab.c"
     break;
 
   case 38: /* assign_op: "'*='"  */
-#line 146 "src/parser.y"
+#line 147 "src/parser.y"
                                         { (yyval.op) = OP_MUL; }
-#line 1634 "src/parser.tab.c"
+#line 1635 "src/parser.tab.c"
     break;
 
   case 39: /* assign_op: "'/='"  */
-#line 147 "src/parser.y"
+#line 148 "src/parser.y"
                                         { (yyval.op) = OP_DIV; }
-#line 1640 "src/parser.tab.c"
+#line 1641 "src/parser.tab.c"
     break;
 
   case 40: /* assign_op: "'%='"  */
-#line 148 "src/parser.y"
+#line 149 "src/parser.y"
                                         { (yyval.op) = OP_MOD; }
-#line 1646 "src/parser.tab.c"
+#line 1647 "src/parser.tab.c"
     break;
 
   case 41: /* or_expr: or_expr "OR" and_expr  */
-#line 152 "src/parser.y"
+#line 153 "src/parser.y"
                                         { (yyval.node) = node_new(N_OR, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1652 "src/parser.tab.c"
+#line 1653 "src/parser.tab.c"
     break;
 
   case 42: /* or_expr: and_expr  */
-#line 153 "src/parser.y"
+#line 154 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1658 "src/parser.tab.c"
+#line 1659 "src/parser.tab.c"
     break;
 
   case 43: /* and_expr: and_expr "UG" eq_expr  */
-#line 157 "src/parser.y"
+#line 158 "src/parser.y"
                                         { (yyval.node) = node_new(N_AND, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->a = (yyvsp[-2].node); (yyval.node)->b = (yyvsp[0].node); }
-#line 1664 "src/parser.tab.c"
+#line 1665 "src/parser.tab.c"
     break;
 
   case 44: /* and_expr: eq_expr  */
-#line 158 "src/parser.y"
+#line 159 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1670 "src/parser.tab.c"
+#line 1671 "src/parser.tab.c"
     break;
 
   case 45: /* eq_expr: eq_expr "'=='" rel_expr  */
-#line 162 "src/parser.y"
+#line 163 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_EQ, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1676 "src/parser.tab.c"
+#line 1677 "src/parser.tab.c"
     break;
 
   case 46: /* eq_expr: eq_expr "'!='" rel_expr  */
-#line 163 "src/parser.y"
+#line 164 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_NE, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1682 "src/parser.tab.c"
+#line 1683 "src/parser.tab.c"
     break;
 
   case 47: /* eq_expr: rel_expr  */
-#line 164 "src/parser.y"
+#line 165 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1688 "src/parser.tab.c"
+#line 1689 "src/parser.tab.c"
     break;
 
   case 48: /* rel_expr: rel_expr '<' add_expr  */
-#line 168 "src/parser.y"
+#line 169 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_LT, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1694 "src/parser.tab.c"
+#line 1695 "src/parser.tab.c"
     break;
 
   case 49: /* rel_expr: rel_expr '>' add_expr  */
-#line 169 "src/parser.y"
+#line 170 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_GT, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1700 "src/parser.tab.c"
+#line 1701 "src/parser.tab.c"
     break;
 
   case 50: /* rel_expr: rel_expr "'<='" add_expr  */
-#line 170 "src/parser.y"
+#line 171 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_LE, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1706 "src/parser.tab.c"
+#line 1707 "src/parser.tab.c"
     break;
 
   case 51: /* rel_expr: rel_expr "'>='" add_expr  */
-#line 171 "src/parser.y"
+#line 172 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_GE, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1712 "src/parser.tab.c"
+#line 1713 "src/parser.tab.c"
     break;
 
   case 52: /* rel_expr: add_expr  */
-#line 172 "src/parser.y"
+#line 173 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1718 "src/parser.tab.c"
+#line 1719 "src/parser.tab.c"
     break;
 
   case 53: /* add_expr: add_expr '+' mul_expr  */
-#line 176 "src/parser.y"
+#line 177 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_ADD, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1724 "src/parser.tab.c"
+#line 1725 "src/parser.tab.c"
     break;
 
   case 54: /* add_expr: add_expr '-' mul_expr  */
-#line 177 "src/parser.y"
+#line 178 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_SUB, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1730 "src/parser.tab.c"
+#line 1731 "src/parser.tab.c"
     break;
 
   case 55: /* add_expr: mul_expr  */
-#line 178 "src/parser.y"
+#line 179 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1736 "src/parser.tab.c"
+#line 1737 "src/parser.tab.c"
     break;
 
   case 56: /* mul_expr: mul_expr '*' unary_expr  */
-#line 182 "src/parser.y"
+#line 183 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_MUL, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1742 "src/parser.tab.c"
+#line 1743 "src/parser.tab.c"
     break;
 
   case 57: /* mul_expr: mul_expr '/' unary_expr  */
-#line 183 "src/parser.y"
+#line 184 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_DIV, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1748 "src/parser.tab.c"
+#line 1749 "src/parser.tab.c"
     break;
 
   case 58: /* mul_expr: mul_expr '%' unary_expr  */
-#line 184 "src/parser.y"
+#line 185 "src/parser.y"
                                         { (yyval.node) = mk_bin(OP_MOD, (yyvsp[-2].node), (yyvsp[0].node), (yylsp[-1]).first_line, (yylsp[-1]).first_column); }
-#line 1754 "src/parser.tab.c"
+#line 1755 "src/parser.tab.c"
     break;
 
   case 59: /* mul_expr: unary_expr  */
-#line 185 "src/parser.y"
+#line 186 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1760 "src/parser.tab.c"
+#line 1761 "src/parser.tab.c"
     break;
 
   case 60: /* unary_expr: primary  */
-#line 189 "src/parser.y"
+#line 190 "src/parser.y"
                                         { (yyval.node) = (yyvsp[0].node); }
-#line 1766 "src/parser.tab.c"
+#line 1767 "src/parser.tab.c"
     break;
 
   case 61: /* unary_expr: "identifier" "'++'"  */
-#line 190 "src/parser.y"
+#line 191 "src/parser.y"
                                         { (yyval.node) = node_new(N_INCDEC, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->name = (yyvsp[-1].sval); (yyval.node)->op = OP_POSTINC; }
-#line 1772 "src/parser.tab.c"
+#line 1773 "src/parser.tab.c"
     break;
 
   case 62: /* unary_expr: "identifier" "'--'"  */
-#line 191 "src/parser.y"
+#line 192 "src/parser.y"
                                         { (yyval.node) = node_new(N_INCDEC, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->name = (yyvsp[-1].sval); (yyval.node)->op = OP_POSTDEC; }
-#line 1778 "src/parser.tab.c"
+#line 1779 "src/parser.tab.c"
     break;
 
   case 63: /* unary_expr: "'++'" "identifier"  */
-#line 192 "src/parser.y"
+#line 193 "src/parser.y"
                                         { (yyval.node) = node_new(N_INCDEC, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->name = (yyvsp[0].sval); (yyval.node)->op = OP_PREINC; }
-#line 1784 "src/parser.tab.c"
+#line 1785 "src/parser.tab.c"
     break;
 
   case 64: /* unary_expr: "'--'" "identifier"  */
-#line 193 "src/parser.y"
+#line 194 "src/parser.y"
                                         { (yyval.node) = node_new(N_INCDEC, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->name = (yyvsp[0].sval); (yyval.node)->op = OP_PREDEC; }
-#line 1790 "src/parser.tab.c"
+#line 1791 "src/parser.tab.c"
     break;
 
   case 65: /* unary_expr: '-' unary_expr  */
-#line 194 "src/parser.y"
-                                        { (yyval.node) = node_new(N_UNOP, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->op = OP_NEG; (yyval.node)->a = (yyvsp[0].node); }
-#line 1796 "src/parser.tab.c"
+#line 195 "src/parser.y"
+                                        { (yyval.node) = node_new(N_UNOP, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->op = OP_NEG; (yyval.node)->a = (yyvsp[0].node);
+                                          if ((yyvsp[0].node)->kind == N_INT) (yyvsp[0].node)->op = 1; /* literal written right after '-' */ }
+#line 1798 "src/parser.tab.c"
     break;
 
   case 66: /* unary_expr: '+' unary_expr  */
-#line 195 "src/parser.y"
+#line 197 "src/parser.y"
                                         { (yyval.node) = node_new(N_UNOP, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->op = OP_PLUS; (yyval.node)->a = (yyvsp[0].node); }
-#line 1802 "src/parser.tab.c"
+#line 1804 "src/parser.tab.c"
     break;
 
   case 67: /* unary_expr: "DILI" unary_expr  */
-#line 196 "src/parser.y"
+#line 198 "src/parser.y"
                                         { (yyval.node) = node_new(N_UNOP, (yylsp[-1]).first_line, (yylsp[-1]).first_column); (yyval.node)->op = OP_NOT; (yyval.node)->a = (yyvsp[0].node); }
-#line 1808 "src/parser.tab.c"
+#line 1810 "src/parser.tab.c"
     break;
 
   case 68: /* primary: "identifier"  */
-#line 200 "src/parser.y"
+#line 202 "src/parser.y"
                                         { (yyval.node) = mk_var((yyvsp[0].sval), (yylsp[0]).first_line, (yylsp[0]).first_column); }
-#line 1814 "src/parser.tab.c"
+#line 1816 "src/parser.tab.c"
     break;
 
   case 69: /* primary: "integer literal"  */
-#line 201 "src/parser.y"
+#line 203 "src/parser.y"
                                         { (yyval.node) = node_new(N_INT, (yylsp[0]).first_line, (yylsp[0]).first_column); (yyval.node)->ival = (yyvsp[0].ival); }
-#line 1820 "src/parser.tab.c"
+#line 1822 "src/parser.tab.c"
     break;
 
   case 70: /* primary: '(' expression ')'  */
-#line 202 "src/parser.y"
+#line 204 "src/parser.y"
                                         { (yyval.node) = (yyvsp[-1].node); (yyval.node)->paren = 1; }
-#line 1826 "src/parser.tab.c"
+#line 1828 "src/parser.tab.c"
     break;
 
 
-#line 1830 "src/parser.tab.c"
+#line 1832 "src/parser.tab.c"
 
       default: break;
     }
@@ -2029,15 +2031,20 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 205 "src/parser.y"
+#line 207 "src/parser.y"
 
 
 /* Track the previous token's end so "missing '!'" can point just after it. */
 static int prev_end_line = 1, prev_end_col = 1, cur_end_line = 1, cur_end_col = 1;
 static char prev_text[48], cur_text[48];  /* source text of the previous and current token */
 extern char *yytext;
+static int stmt_kw;
+static int last_syntax_line;   /* line of the last syntax error reported */   /* PRENT or ENTEGER while inside such a statement, else 0 */
+extern int g_close_matched;
 int yylex(void) {
   int t = real_yylex();
+  if (t == PRENT || t == ENTEGER) stmt_kw = t;
+  else if (t == '!' || t == '{' || t == '}' || t == KUNG || t == SAMTANG || t == KUNDILI) stmt_kw = 0;
   memcpy(prev_text, cur_text, sizeof prev_text);
   snprintf(cur_text, sizeof cur_text, "%s", t ? yytext : "");
   prev_end_line = cur_end_line; prev_end_col = cur_end_col;
@@ -2074,6 +2081,18 @@ static const char *show(const char *t) {
   return bufs[which];
 }
 
+static char char_after(int line, int col) {
+  if (line < 1 || line > g_nsrc_lines) return 0;
+  const char *s = g_src_lines[line - 1];
+  int c = 1;
+  for (const char *q = s; *q; q++) {
+    if (((unsigned char)*q & 0xC0) == 0x80) continue;
+    if (c == col) return q[1];
+    c++;
+  }
+  return 0;
+}
+
 static int has_expected(yysymbol_kind_t *e, int n, const char *name) {
   for (int i = 0; i < n; i++) if (!strcmp(yysymbol_name(e[i]), name)) return 1;
   return 0;
@@ -2107,8 +2126,16 @@ static int report_syntax_error(const yypcontext_t *ctx) {
   } else if (!strcmp(gotname, "'}'") && syntax_errors > 1) {
     buf_free(&b); /* almost always a consequence of the previous error */
     return 0;
+  } else if (!strcmp(gotname, "'}'") && !HAS("'}'") && expects_bang && g_close_matched) {
+    /* the '}' closes a real block: the statement before it lacks its '!' */
+    diag(SEV_ERROR, PH_SYNTAX, prev_end_line, prev_end_col, "expected '!' at the end of the statement (before '}')");
+    buf_free(&b);
+    return 0;
   } else if (!strcmp(gotname, "'}'") && !HAS("'}'")) {
     buf_puts(&b, "unmatched '}': there is no '{' for it to close");
+  } else if (got == YYSYMBOL_YYEOF && syntax_errors > 1 && g_brace_depth == 0) {
+    buf_free(&b);
+    return 0;
   } else if (got == YYSYMBOL_YYEOF && g_brace_depth > 0) {
     int open_line = g_brace_lines[g_brace_depth - 1 < 256 ? g_brace_depth - 1 : 255];
     diag(SEV_ERROR, PH_SYNTAX, prev_end_line, prev_end_col,
@@ -2121,6 +2148,18 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     return 0;
   } else if (HAS("')'") && !HAS("identifier")) {
     buf_printf(&b, "missing ')' before %s", show(cur_text));
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(gotname, "'!'") &&
+             (isalnum((unsigned char)char_after(loc->first_line, loc->first_column)) || char_after(loc->first_line, loc->first_column) == '(' ||
+              char_after(loc->first_line, loc->first_column) == '_')) {
+    buf_puts(&b, "'!' ends a statement in BaiScript, so it cannot mean NOT: write DILI for logical NOT (for example DILI a)");
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "=") && (!strcmp(gotname, "'>'") || !strcmp(gotname, "'<'"))) {
+    buf_printf(&b, "'=%c' is not an operator; did you mean '%c='?", gotname[1], gotname[1]);
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "<") && !strcmp(gotname, "'>'")) {
+    buf_puts(&b, "'<>' is not an operator; did you mean '!=' (not equal)?");
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "==") && !strcmp(gotname, "'='")) {
+    buf_puts(&b, "'===' is not an operator; did you mean '=='?");
+  } else if (HAS("identifier") && HAS("integer literal") && got == YYSYMBOL_STRING && !HAS("string literal")) {
+    buf_printf(&b, "a string cannot be used as a value: strings can only be printed, e.g. PRENT %s!", show(cur_text));
   } else if (HAS("identifier") && HAS("integer literal")) {
     if (is_kw)
       buf_printf(&b, "%s is a reserved word, not a value: expected %s", cur_text, HAS("string literal") ? "a value or a string" : "an expression");
@@ -2129,6 +2168,9 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     else
       buf_printf(&b, "expected %s before %s", HAS("string literal") ? "a value or a string" : "an expression",
                  show(cur_text));
+  } else if (!strcmp(gotname, "')'") && !HAS("')'") && syntax_errors > 1 && loc->first_line == last_syntax_line) {
+    buf_free(&b);  /* the earlier error on this line already broke the parentheses */
+    return 0;
   } else if (!strcmp(gotname, "')'") && !HAS("')'")) {
     buf_puts(&b, "unmatched ')': there is no '(' for it to close");
   } else if (HAS("identifier") && is_kw) {
@@ -2150,8 +2192,14 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     buf_printf(&b, "expected '!' before %s", show(cur_text));
   } else if (expects_bang && !strcmp(gotname, "','") && (!strcmp(prev_text, "PRENT"))) {
     buf_puts(&b, "missing a print item before ','");
+  } else if (expects_bang && got == YYSYMBOL_STRING && stmt_kw != PRENT) {
+    buf_printf(&b, "a string cannot be used as a value: strings can only be printed, e.g. PRENT %s!", show(cur_text));
+  } else if (expects_bang && is_value && (stmt_kw == PRENT || stmt_kw == ENTEGER)) {
+    buf_printf(&b, "missing ',' between %s and %s (or a missing '!' to end the statement)", show(prev_text), show(cur_text));
   } else if (expects_bang && is_value) {
-    buf_printf(&b, "missing ',' between %s and %s (or a missing '!' to end the statement)", prev_text, show(cur_text));
+    buf_printf(&b, "missing an operator (such as + or =) or a '!' between %s and %s", show(prev_text), show(cur_text));
+  } else if (got == YYSYMBOL_STRING) {
+    buf_printf(&b, "unexpected string %s: did you forget PRENT? (strings can only be printed, e.g. PRENT %s!)", show(cur_text), show(cur_text));
   } else {
     buf_printf(&b, "unexpected %s", pretty(got));
     if (n > 0 && n < MAXEXP) {
@@ -2163,6 +2211,7 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     }
   }
   #undef HAS
+  last_syntax_line = loc->first_line;
   diag(SEV_ERROR, PH_SYNTAX, loc->first_line, loc->first_column, "%s", b.s);
   buf_free(&b);
   return 0;
@@ -2177,6 +2226,8 @@ void yyerror(const char *s) {
 
 int bai_parse(const char *src) {
   syntax_errors = 0;
+  stmt_kw = 0;
+  last_syntax_line = 0;
   prev_end_line = prev_end_col = cur_end_line = cur_end_col = 1;
   prev_text[0] = cur_text[0] = 0;
   g_ast = NULL;

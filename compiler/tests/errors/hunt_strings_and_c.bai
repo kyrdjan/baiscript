@@ -1,0 +1,7 @@
+ENTEGER a = "x"!
+"a = ", 5!
+PRENT 'hi'!
+KUNG (1 && 2 || 0) PRENT 1!
+PRENT 1! */
+ENTEGER t, u = 1!
+t = u u!

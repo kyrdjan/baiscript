@@ -264,7 +264,8 @@ function compileDirect(src, opt, steps) {
   return JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, r, x.bai_strlen(r)).slice()));
 }
 function requestCompile(steps) {
-  pending = { src: src.value, opt: true, steps };  /* the optimizer always runs */
+  /* a NUL character would end the C string early: U+FFFD makes the lexer report it */
+  pending = { src: src.value.replace(/\0/g, '\uFFFD'), opt: true, steps };  /* the optimizer always runs */
   flush();
 }
 function flush() {

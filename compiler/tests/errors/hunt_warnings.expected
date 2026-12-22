@@ -1,0 +1,9 @@
+hunt_warnings.bai:1:23: warning: variable 'n' is changed but its value is never used
+hunt_warnings.bai:2:10: warning: empty KUNG body: the '!' right after ')' ends the KUNG, so the next statement always runs
+hunt_warnings.bai:4:17: warning: empty SAMTANG body: the '!' right after ')' ends the loop, and nothing in it changes the condition (if the condition is true the loop never ends)
+hunt_warnings.bai:5:27: warning: empty KUNDILI body: the '!' right after KUNDILI ends it
+hunt_warnings.bai:6:27: warning: integer overflow: 9223372036854775807 + 1 does not fit in an ENTEGER, so it wraps around to -9223372036854775808
+hunt_warnings.bai:7:7: warning: integer overflow: -(-9223372036854775808) does not fit in an ENTEGER, so it stays -9223372036854775808
+hunt_warnings.bai:9:7: warning: 'PRENT !' prints nothing: '!' ends the statement in BaiScript; for logical NOT write DILI (PRENT DILI a!)
+hunt_warnings.bai:10:7: error: integer literal 9223372036854775808 is too large (the largest ENTEGER is 9223372036854775807; only -9223372036854775808 can be written)
+1 error(s); no code generated.

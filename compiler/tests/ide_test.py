@@ -36,7 +36,7 @@ async def main():
         t = time.time()
         await pg.keyboard.type('PRENT 1!', delay=0)
         R['typing_8_chars_6000_lines_ms'] = int((time.time() - t) * 1000)
-        t = time.time(); await pg.click('#run'); await pg.wait_for_function('document.getElementById("outbox").innerText.includes("6000")', timeout=30000)
+        t = time.time(); await pg.click('#run'); await pg.wait_for_function('document.getElementById("outbox").innerText.includes("6000") || document.getElementById("outbox").innerText.includes("EduMIPS64 can load")', timeout=30000)
         R['compile_6000_lines_ms'] = int((time.time() - t) * 1000)
         # 5. 1 MB output
         await pg.fill('#src', 'SAMTANG (1) PRENT "spam "!'); t = time.time(); await pg.click('#run')

@@ -27,6 +27,17 @@ static const char *phase_name(Phase p) {
 static int tok_is(TokenRec *t, const char *type, const char *lex) {
   return !strcmp(t->type, type) && (!lex || !strcmp(t->lexeme, lex));
 }
+/* the source line of the first instruction past EduMIPS64's code memory */
+static int last_stmt_line_for_limit(Program *p) {
+  int n = 0;
+  for (int i = 0; i < p->ncode; i++) {
+    MOp op = p->code[i].op;
+    if (op == M_LABEL || op == M_COMMENT) continue;
+    if (++n > BAI_MAX_INSTR) return p->code[i].line > 0 ? p->code[i].line : 1;
+  }
+  return 1;
+}
+
 static void undeclared_from_tokens(void) {
   char **names = NULL, **reported = NULL;
   int n = 0, nrep = 0, depth = 0, marks[256];
@@ -38,8 +49,9 @@ static void undeclared_from_tokens(void) {
     for (int k_ = 0; k_ < nrep && !found_; k_++) found_ = !strcmp(reported[k_], (u)->lexeme); \
     if (!found_) {                                                              \
       reported[nrep++] = (u)->lexeme;                                           \
-      diag(SEV_ERROR, PH_SEMANTIC, (u)->line, (u)->col,                         \
-           "'%s' is not declared (declare it first, e.g. ENTEGER %s!)", (u)->lexeme, (u)->lexeme); \
+      char msg_[700];                                                           \
+      undeclared_message((u)->lexeme, (const char **)names, n, msg_, sizeof msg_); \
+      diag(SEV_ERROR, PH_SEMANTIC, (u)->line, (u)->col, "%s", msg_);            \
     }                                                                           \
   } while (0)
   int i = 0;
@@ -233,6 +245,23 @@ char *bai_compile_json(const char *src, int optimize, int run) {
 
   if (g_ast && !lex_errors && !syn_errors) {
     semantic_analyze(g_ast);
+    /* "PRENT !a!" in C style: the '!' ends an empty PRENT and 'a!' becomes its own statement */
+    for (int i = 0; i + 2 < g_ntokens; i++) {
+      TokenRec *p = &g_tokens[i], *b = &g_tokens[i + 1], *x = &g_tokens[i + 2];
+      if (tok_is(p, "KEYWORD", "PRENT") && tok_is(b, "PUNCTUATOR", "!") && x->line == b->line && x->col == b->col + 1 &&
+          (tok_is(x, "IDENTIFIER", NULL) || tok_is(x, "INTEGER", NULL) || tok_is(x, "PUNCTUATOR", "(")))
+      {
+        /* this explains the "statement has no effect" warning for the value right after the '!' */
+        for (int k = 0; k < g_ndiags; k++)
+          if (g_diags[k].line == x->line && g_diags[k].col == x->col && strstr(g_diags[k].msg, "has no effect")) {
+            free(g_diags[k].msg);
+            g_diags[k] = g_diags[--g_ndiags];
+            break;
+          }
+        diag(SEV_WARNING, PH_SEMANTIC, b->line, b->col,
+             "'PRENT !' prints nothing: '!' ends the statement in BaiScript; for logical NOT write DILI (PRENT DILI %s!)", x->lexeme);
+      }
+    }
     if (diag_count(SEV_ERROR)) stage = "semantic";
   }
 
@@ -255,16 +284,30 @@ char *bai_compile_json(const char *src, int optimize, int run) {
     }
     /* 5. target code + 6. machine code */
     codegen_mips(final, &prog);
+    if (optimize) mips_peephole(&prog);
     assemble(&prog);
     for (int i = 0; i < g_nsyms; i++) {
       int idx = (int)g_syms[i]->address;
       g_syms[i]->address = prog.data[idx].addr;
     }
     if (prog.data_size > 32760) {
-      diag(SEV_ERROR, PH_SEMANTIC, 1, 1, "the program needs %d bytes of data; the limit is 32760 bytes (about 4000 variables)", prog.data_size);
+      /* say what fills the data memory: variables, or the text of the strings */
+      int str_bytes = 0, nvars = 0;
+      for (int i = 0; i < prog.ndata; i++) {
+        if (prog.data[i].kind == D_ASCIIZ || prog.data[i].kind == D_BYTES) str_bytes += prog.data[i].size;
+        else if (prog.data[i].label[0] == 'v' && prog.data[i].label[1] >= '0' && prog.data[i].label[1] <= '9') nvars++;
+      }
+      diag(SEV_ERROR, PH_SEMANTIC, 1, 1,
+           "the program needs %d bytes of data but EduMIPS64 programs can address only 32760 bytes "
+           "(%d variables use %d bytes, the text of the strings uses %d bytes)%s",
+           prog.data_size, nvars, nvars * 8, str_bytes,
+           str_bytes > prog.data_size / 2 ? "; print shorter or fewer different strings" : "; use fewer variables");
       stage = "codegen";
-    } else if (prog.code_size / 4 > 32000) {
-      diag(SEV_ERROR, PH_SEMANTIC, 1, 1, "the program is too long: %d instructions (EduMIPS64 allows 32000)", prog.code_size / 4);
+    } else if (prog.code_size / 4 > BAI_MAX_INSTR) {
+      /* EduMIPS64 stores code at byte addresses 0..32000, so it holds at most 8001 instructions */
+      diag(SEV_ERROR, PH_SEMANTIC, last_stmt_line_for_limit(&prog), 1,
+           "the program is too long for EduMIPS64: it compiles to %d instructions, but EduMIPS64 can load at most %d",
+           prog.code_size / 4, BAI_MAX_INSTR);
       stage = "codegen";
     } else {
       have_code = 1;
@@ -279,6 +322,27 @@ char *bai_compile_json(const char *src, int optimize, int run) {
         }
       }
     }
+  }
+
+  /* a mistyped keyword (kung, if, int, printf...) explains the rest of its line:
+   * drop the syntax error and the undeclared names that follow it on that line */
+  {
+    int w = 0;
+    for (int i = 0; i < g_ndiags; i++) {
+      Diag *e = &g_diags[i];
+      int drop = 0;
+      if (e->sev == SEV_ERROR && (e->phase == PH_SYNTAX || (e->phase == PH_SEMANTIC && strstr(e->msg, "is not declared")))) {
+        for (int k = 0; k < g_ndiags && !drop; k++) {
+          Diag *t = &g_diags[k];
+          if (k == i || t->phase != PH_SEMANTIC || t->line != e->line || t->col > e->col) continue;
+          if (strstr(t->msg, "is not a BaiScript keyword") || strstr(t->msg, "keywords are written in capital") ||
+              strstr(t->msg, "is not part of BaiScript"))
+            drop = 1;
+        }
+      }
+      if (!drop) g_diags[w++] = *e;
+    }
+    g_ndiags = w;
   }
 
   /* sort diagnostics by position (stable), runtime messages last */

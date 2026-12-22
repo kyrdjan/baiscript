@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <ctype.h>
+#include <strings.h>
 
 void *xmalloc(size_t n) {
   void *p = malloc(n ? n : 1);
@@ -90,13 +92,29 @@ void diag(Severity sev, Phase ph, int line, int col, const char *fmt, ...) {
     g_capdiags = g_capdiags ? g_capdiags * 2 : 16;
     g_diags = realloc(g_diags, g_capdiags * sizeof(Diag));
   }
-  char tmp[600];
+  char tmp[8192];
   va_list ap;
   va_start(ap, fmt);
   vsnprintf(tmp, sizeof tmp, fmt, ap);
   va_end(ap);
+  /* a very long name or number from the program is shortened, so the message stays readable */
+  char out[600];
+  int k = 0;
+  for (int i = 0; tmp[i] && k < (int)sizeof out - 1; ) {
+    int j = i;
+    while (tmp[j] && (isalnum((unsigned char)tmp[j]) || tmp[j] == '_')) j++;
+    if (j - i > 40 && k + 30 < (int)sizeof out) {
+      k += snprintf(out + k, sizeof out - k, "%.16s...%.6s", tmp + i, tmp + j - 6);
+      i = j;
+    } else if (j > i) {
+      while (i < j && k < (int)sizeof out - 1) out[k++] = tmp[i++];
+    } else {
+      out[k++] = tmp[i++];
+    }
+  }
+  out[k] = 0;
   Diag *d = &g_diags[g_ndiags++];
-  d->sev = sev; d->phase = ph; d->line = line; d->col = col; d->msg = xstrdup(tmp);
+  d->sev = sev; d->phase = ph; d->line = line; d->col = col; d->msg = xstrdup(out);
 }
 int diag_count(Severity sev) {
   int n = 0;
@@ -207,4 +225,73 @@ void opt_note(int line, const char *fmt, ...) {
   g_opts[g_nopts].what = xstrdup(tmp);
   g_opts[g_nopts].line = line;
   g_nopts++;
+}
+
+/* ---- "is not declared" with a helpful suggestion -------------------------------- */
+static int edit_distance(const char *a, const char *b) {
+  int la = (int)strlen(a), lb = (int)strlen(b);
+  if (la > 40 || lb > 40) return 99;
+  int d[41][41];
+  for (int i = 0; i <= la; i++) d[i][0] = i;
+  for (int j = 0; j <= lb; j++) d[0][j] = j;
+  for (int i = 1; i <= la; i++)
+    for (int j = 1; j <= lb; j++) {
+      int c = toupper((unsigned char)a[i - 1]) == toupper((unsigned char)b[j - 1]) ? 0 : 1;
+      int v = d[i - 1][j] + 1;
+      if (d[i][j - 1] + 1 < v) v = d[i][j - 1] + 1;
+      if (d[i - 1][j - 1] + c < v) v = d[i - 1][j - 1] + c;
+      d[i][j] = v;
+    }
+  return d[la][lb];
+}
+
+/* writes the message for an undeclared name; returns 1 when the name looks like a
+ * mistyped keyword or a word from another language (C, Python, ...) */
+int undeclared_message(const char *name, const char **known, int nknown, char *out, size_t n) {
+  static const char *kw[] = { "ENTEGER", "PRENT", "KUNG", "KUNDILI", "SAMTANG", "UG", "OR", "DILI" };
+  static const struct { const char *word, *bai; } foreign[] = {
+    {"if", "KUNG"}, {"else", "KUNDILI"}, {"elif", "KUNDILI KUNG"}, {"elseif", "KUNDILI KUNG"},
+    {"while", "SAMTANG"}, {"for", "SAMTANG"}, {"loop", "SAMTANG"},
+    {"print", "PRENT"}, {"printf", "PRENT"}, {"println", "PRENT"}, {"puts", "PRENT"}, {"cout", "PRENT"},
+    {"echo", "PRENT"}, {"write", "PRENT"}, {"display", "PRENT"},
+    {"int", "ENTEGER"}, {"long", "ENTEGER"}, {"integer", "ENTEGER"}, {"var", "ENTEGER"}, {"let", "ENTEGER"},
+    {"and", "UG"}, {"not", "DILI"}, {"kundi", "KUNDILI"},
+  };
+  static const char *absent[] = { "return", "break", "continue", "do", "switch", "case", "default", "goto",
+                                  "function", "def", "void", "main", "scanf", "input", "true", "false", "null" };
+  for (size_t i = 0; i < sizeof kw / sizeof kw[0]; i++)
+    if (strcasecmp(name, kw[i]) == 0) {
+      snprintf(out, n, "'%s' is not declared; did you mean %s? (BaiScript keywords are written in capital letters)", name, kw[i]);
+      return 1;
+    }
+  for (size_t i = 0; i < sizeof foreign / sizeof foreign[0]; i++)
+    if (strcasecmp(name, foreign[i].word) == 0) {
+      snprintf(out, n, "'%s' is not a BaiScript keyword; did you mean %s?", name, foreign[i].bai);
+      return 1;
+    }
+  for (size_t i = 0; i < sizeof absent / sizeof absent[0]; i++)
+    if (strcasecmp(name, absent[i]) == 0) {
+      snprintf(out, n, "'%s' is not part of BaiScript (it has only ENTEGER, PRENT, KUNG, KUNDILI and SAMTANG statements)", name);
+      return 1;
+    }
+  int len = (int)strlen(name);
+  if (len >= 3) {
+    for (size_t i = 0; i < sizeof kw / sizeof kw[0]; i++)
+      if (edit_distance(name, kw[i]) <= (len >= 6 ? 2 : 1)) {
+        snprintf(out, n, "'%s' is not declared; did you mean %s? (BaiScript keywords are written in capital letters)", name, kw[i]);
+        return 1;
+      }
+    const char *best = NULL; int bestd = 99;
+    for (int i = 0; i < nknown; i++) {
+      if (!known[i] || !strcmp(known[i], name)) continue;
+      int dd = edit_distance(name, known[i]);
+      if (dd < bestd) { bestd = dd; best = known[i]; }
+    }
+    if (best && bestd <= (len >= 6 ? 2 : 1)) {
+      snprintf(out, n, "'%s' is not declared; did you mean '%s'?", name, best);
+      return 0;
+    }
+  }
+  snprintf(out, n, "'%s' is not declared (declare it first, e.g. ENTEGER %s!)", name, name);
+  return 0;
 }

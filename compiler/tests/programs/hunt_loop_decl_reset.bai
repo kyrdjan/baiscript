@@ -1,0 +1,7 @@
+ENTEGER i = 0!
+SAMTANG (i < 3) {
+    ENTEGER t!          // starts as 0 on every pass
+    t = t + i!
+    PRENT t, " "!
+    i++!
+}

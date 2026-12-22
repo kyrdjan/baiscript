@@ -59,7 +59,10 @@ static void close_scope(void) {
   Frame *f = top;
   for (int i = 0; i < f->n; i++) {
     Symbol *s = f->syms[i];
-    if (s->uses == 0) {
+    if (s->uses > 0 && s->uses == s->self_reads) {
+      diag(SEV_WARNING, PH_SEMANTIC, s->decl_line, s->decl_col,
+           "variable '%s' is changed but its value is never used", s->name);
+    } else if (s->uses == 0) {
       if (s->assigns > (s->has_init ? 1 : 0))
         diag(SEV_WARNING, PH_SEMANTIC, s->decl_line, s->decl_col,
              "variable '%s' is assigned but its value is never used", s->name);
@@ -122,16 +125,23 @@ static Symbol *resolve(const char *name, int line, int col) {
       if (strcmp(undeclared[i], name) == 0) return NULL;
     undeclared = realloc(undeclared, (nundeclared + 1) * sizeof(char *));
     undeclared[nundeclared++] = (char *)name;
-    diag(SEV_ERROR, PH_SEMANTIC, line, col,
-         "'%s' is not declared (declare it first, e.g. ENTEGER %s!)", name, name);
+    const char **known = xmalloc((g_nsyms + 1) * sizeof(char *));
+    for (int i = 0; i < g_nsyms; i++) known[i] = g_syms[i]->name;
+    char msg[700];
+    undeclared_message(name, known, g_nsyms, msg, sizeof msg);
+    free(known);
+    diag(SEV_ERROR, PH_SEMANTIC, line, col, "%s", msg);
   }
   return s;
 }
+
+static Symbol *self_target;   /* variable updated by the current statement (a++, a = a + 1) */
 
 /* warn once per symbol when it is read before any assignment */
 static void check_read(Symbol *s, int line, int col) {
   if (!s) return;
   s->uses++;
+  if (s == self_target) s->self_reads++;
   if (s->assigns == 0 && !s->warned) {
     diag(SEV_WARNING, PH_SEMANTIC, line, col,
          "'%s' may be used before it is assigned a value (it starts as 0)", s->name);
@@ -173,7 +183,13 @@ static void visit_cond(Node *c) {
 static void visit_expr(Node *n) {
   if (!n) return;
   switch (n->kind) {
-    case N_INT: case N_STR: break;
+    case N_INT:
+      if (n->ival == (-9223372036854775807LL - 1) && !n->op)
+        diag(SEV_ERROR, PH_SEMANTIC, n->line, n->col,
+             "integer literal 9223372036854775808 is too large (the largest ENTEGER is 9223372036854775807; "
+             "only -9223372036854775808 can be written)");
+      break;
+    case N_STR: break;
     case N_VAR:
       n->sym = resolve(n->name, n->line, n->col);
       check_read(n->sym, n->line, n->col);
@@ -181,11 +197,31 @@ static void visit_expr(Node *n) {
     case N_BINOP:
       visit_expr(n->a);
       visit_expr(n->b);
+      {
+        i64 a, b, r;
+        if ((n->op == OP_ADD || n->op == OP_SUB || n->op == OP_MUL) && const_value(n->a, &a) && const_value(n->b, &b)) {
+          int ovf = n->op == OP_ADD ? __builtin_add_overflow(a, b, &r) :
+                    n->op == OP_SUB ? __builtin_sub_overflow(a, b, &r) : __builtin_mul_overflow(a, b, &r);
+          if (ovf)
+            diag(SEV_WARNING, PH_SEMANTIC, n->line, n->col,
+                 "integer overflow: %lld %c %lld does not fit in an ENTEGER, so it wraps around to %lld",
+                 a, n->op == OP_ADD ? '+' : n->op == OP_SUB ? '-' : '*', b, r);
+        }
+      }
       if ((n->op == OP_DIV || n->op == OP_MOD) && is_const_zero(n->b))
         diag(SEV_WARNING, PH_SEMANTIC, n->line, n->col,
              "%s by zero: the program will stop with a runtime error here", n->op == OP_DIV ? "division" : "remainder");
       break;
-    case N_UNOP: visit_expr(n->a); break;
+    case N_UNOP:
+      visit_expr(n->a);
+      {
+        i64 a;
+        if (n->op == OP_NEG && const_value(n->a, &a) && a == (-9223372036854775807LL - 1) &&
+            !(n->a->kind == N_INT))
+          diag(SEV_WARNING, PH_SEMANTIC, n->line, n->col,
+               "integer overflow: -(-9223372036854775808) does not fit in an ENTEGER, so it stays -9223372036854775808");
+      }
+      break;
     case N_AND: case N_OR:
       visit_expr(n->a);
       visit_expr(n->b);
@@ -251,16 +287,29 @@ static void visit_stmt(Node *n) {
       visit_cond(n->a);
       check_body(n->b, "KUNG");
       check_body(n->c, "KUNDILI");
+      if (n->b && n->b->kind == N_EMPTY && !n->c)
+        diag(SEV_WARNING, PH_SEMANTIC, n->b->line, n->b->col,
+             "empty KUNG body: the '!' right after ')' ends the KUNG, so the next statement always runs");
+      if (n->c && n->c->kind == N_EMPTY)
+        diag(SEV_WARNING, PH_SEMANTIC, n->c->line, n->c->col, "empty KUNDILI body: the '!' right after KUNDILI ends it");
       visit_stmt(n->b);
       visit_stmt(n->c);
       break;
     case N_WHILE:
       visit_cond(n->a);
       check_body(n->b, "SAMTANG");
+      if (n->b && n->b->kind == N_EMPTY && !node_has_side_effects(n->a))
+        diag(SEV_WARNING, PH_SEMANTIC, n->b->line, n->b->col,
+             "empty SAMTANG body: the '!' right after ')' ends the loop, and nothing in it changes the condition "
+             "(if the condition is true the loop never ends)");
       visit_stmt(n->b);
       break;
     case N_EXPR_STMT:
+      /* a++ / a += 1 / a = a + 1 as a statement: those reads only feed a itself */
+      self_target = NULL;
+      if (n->a && (n->a->kind == N_INCDEC || n->a->kind == N_ASSIGN) && n->a->name) self_target = lookup(n->a->name);
       visit_expr(n->a);
+      self_target = NULL;
       if (!node_has_side_effects(n->a)) {
         if (n->a->kind == N_BINOP && n->a->op == OP_EQ)
           diag(SEV_WARNING, PH_SEMANTIC, n->a->line, n->a->col,

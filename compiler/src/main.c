@@ -13,7 +13,7 @@
 
 extern char *g_last_asm, *g_last_output, *g_last_run_error, *g_last_tac;
 
-static char *read_file(const char *path) {
+static char *read_file(const char *path, long *len) {
   FILE *f = fopen(path, "rb");
   if (!f) return NULL;
   fseek(f, 0, SEEK_END);
@@ -22,6 +22,7 @@ static char *read_file(const char *path) {
   char *s = xmalloc(n + 1);
   size_t got = fread(s, 1, n, f);
   s[got] = 0;
+  *len = (long)got;
   fclose(f);
   return s;
 }
@@ -43,8 +44,20 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: baic [-O0] [-S] [--tac] [--json] [-o out.s] program.bai\n");
     return 2;
   }
-  char *src = read_file(in);
+  long srclen = 0;
+  char *src = read_file(in, &srclen);
   if (!src) { fprintf(stderr, "baic: cannot read %s\n", in); return 2; }
+  /* a NUL byte would silently end the program text: turn it into U+FFFD, which the lexer reports */
+  if ((long)strlen(src) < srclen) {
+    char *t = xmalloc(srclen * 3 + 1);
+    long k = 0;
+    for (long i = 0; i < srclen; i++) {
+      if (src[i]) t[k++] = src[i];
+      else { t[k++] = (char)0xEF; t[k++] = (char)0xBF; t[k++] = (char)0xBD; }
+    }
+    t[k] = 0;
+    src = t;
+  }
 
   char *j = bai_compile_json(src, optimize, run);
   if (json) { puts(j); return 0; }

@@ -1,2 +1,2 @@
-parse_p24.bai:1:18: error: missing ',' between 1 and a (or a missing '!' to end the statement)
+parse_p24.bai:1:18: error: missing an operator (such as + or =) or a '!' between 1 and a
 1 error(s); no code generated.

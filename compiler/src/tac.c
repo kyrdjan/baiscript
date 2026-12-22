@@ -230,6 +230,8 @@ static void stmt_marker(Node *n) {
   emit(T_STMT);
 }
 
+static int loop_depth;   /* > 0 while generating the body of a SAMTANG */
+
 static void gen_stmt(Node *n) {
   if (!n) return;
   switch (n->kind) {
@@ -244,6 +246,11 @@ static void gen_stmt(Node *n) {
           Operand v = gen(d->a, 1);
           cur_line = d->line;
           emit_copy(ovar(d->sym), v);
+        } else if (d->sym && loop_depth > 0) {
+          /* every ENTEGER starts as 0: inside a loop the declaration runs again on each
+           * pass, so it must reset the variable (the .data cell is 0 only the first time) */
+          cur_line = d->line;
+          emit_copy(ovar(d->sym), oconst(0));
         }
       }
       break;
@@ -290,7 +297,9 @@ static void gen_stmt(Node *n) {
         opt_note(n->line, "loop rotation: SAMTANG tests its condition at the bottom of the loop (one jump per iteration saved)");
         emit_goto(Lcond);
         emit_label(Lbody);
+        loop_depth++;
         gen_stmt(n->b);
+        loop_depth--;
         emit_label(Lcond);
         cur_line = n->line;
         gen_true(n->a, Lbody);
@@ -299,7 +308,9 @@ static void gen_stmt(Node *n) {
       int Ltop = newlabel(), Lend = newlabel();
       emit_label(Ltop);
       gen_false(n->a, Lend);
+      loop_depth++;
       gen_stmt(n->b);
+      loop_depth--;
       emit_goto(Ltop);
       emit_label(Lend);
       break;
@@ -317,6 +328,7 @@ void tac_generate(Node *prog, TacList *out) {
   memset(out, 0, sizeof *out);
   T = out;
   cur_line = 1;
+  loop_depth = 0;
   gen_stmt(prog);
   cur_line = g_nsrc_lines > 0 ? g_nsrc_lines : 1;
   emit(T_HALT);

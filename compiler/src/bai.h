@@ -46,6 +46,7 @@ typedef struct {
 } Diag;
 
 void diag(Severity sev, Phase ph, int line, int col, const char *fmt, ...);
+int undeclared_message(const char *name, const char **known, int nknown, char *out, size_t n);
 int diag_count(Severity sev);
 int diag_count_phase(Phase ph, Severity sev);
 extern Diag *g_diags;
@@ -115,6 +116,7 @@ typedef struct Symbol {
   int assigns;        /* number of writes (incl. initializer) */
   int has_init;
   int warned;         /* 'used before assigned' already reported */
+  int self_reads;     /* reads that only update the variable itself (a++, a += 1, a = a + 1) */
   char label[80];     /* EduMIPS64 data label */
   i64 address;        /* data address after layout */
 } Symbol;
@@ -242,7 +244,12 @@ typedef struct {
   int div_addr;         /* address of the division-by-zero handler, or -1 */
 } Program;
 
+/* EduMIPS64 keeps code at byte addresses 0..32000 (Memory.CODELIMIT is compared with the
+   byte address), so a program can have at most 32000 / 4 + 1 = 8001 instructions */
+#define BAI_MAX_INSTR 8001
+
 void codegen_mips(TacList *t, Program *p);
+void mips_peephole(Program *p);
 void assemble(Program *p);
 void program_asm_text(Program *p, Buf *b);
 void instr_text(Program *p, MInstr *m, Buf *b);

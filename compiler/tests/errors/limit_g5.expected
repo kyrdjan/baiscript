@@ -1,4 +1,4 @@
-limit_g5.bai:1:1: error: the program needs 33624 bytes of data; the limit is 32760 bytes (about 4000 variables)
+limit_g5.bai:1:1: error: the program needs 33624 bytes of data but EduMIPS64 programs can address only 32760 bytes (4200 variables use 33600 bytes, the text of the strings uses 8 bytes); use fewer variables
 limit_g5.bai:1:9: warning: variable 'a0' is declared but never used
 limit_g5.bai:2:9: warning: variable 'a1' is declared but never used
 limit_g5.bai:3:9: warning: variable 'a2' is declared but never used

@@ -1,0 +1,7 @@
+ENTEGER a = 1, b!
+KUNG (!a) PRENT 1!
+b = !a!
+KUNG (a => 1) PRENT 1!
+KUNG (a =< 1) PRENT 1!
+KUNG (a <> 1) PRENT 1!
+KUNG (a === 1) PRENT 1!

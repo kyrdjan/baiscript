@@ -1,0 +1,7 @@
+hunt_c_operators.bai:2:7: error: '!' ends a statement in BaiScript, so it cannot mean NOT: write DILI for logical NOT (for example DILI a)
+hunt_c_operators.bai:3:5: error: '!' ends a statement in BaiScript, so it cannot mean NOT: write DILI for logical NOT (for example DILI a)
+hunt_c_operators.bai:4:10: error: '=>' is not an operator; did you mean '>='?
+hunt_c_operators.bai:5:10: error: '=<' is not an operator; did you mean '<='?
+hunt_c_operators.bai:6:10: error: '<>' is not an operator; did you mean '!=' (not equal)?
+hunt_c_operators.bai:7:11: error: '===' is not an operator; did you mean '=='?
+6 error(s); no code generated.

@@ -17,6 +17,7 @@
 int g_lex_record = 0;          /* 1 = record tokens for the Tokens view */
 int g_brace_lines[256];        /* line of each open '{' */
 int g_brace_depth = 0;
+int g_close_matched = 0;    /* the last '}' closed an open '{' */
 static int col = 1;            /* column of the next character */
 static int comment_line, comment_col;
 
@@ -81,9 +82,20 @@ IDCHAR   [A-Za-z0-9_]
                              REC("INTEGER");
                              errno = 0;
                              unsigned long long v = strtoull(yytext, NULL, 10);
+                             if (errno != ERANGE && v == 9223372036854775808ULL) {
+                               /* only valid as -9223372036854775808 (the smallest ENTEGER):
+                                * kept as LLONG_MIN and checked in semantic.c */
+                               yylval.ival = (long long)(-9223372036854775807LL - 1);
+                               return INT;
+                             }
                              if (errno == ERANGE || v > 9223372036854775807ULL) {
-                               diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
-                                    "integer literal %s is too large (the largest ENTEGER is 9223372036854775807)", yytext);
+                               if (yyleng > 30)
+                                 diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                      "integer literal %.12s...%s (%d digits) is too large (the largest ENTEGER is 9223372036854775807)",
+                                      yytext, yytext + yyleng - 6, (int)yyleng);
+                               else
+                                 diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                      "integer literal %s is too large (the largest ENTEGER is 9223372036854775807)", yytext);
                                v = 0;
                              }
                              yylval.ival = (long long)v;
@@ -103,6 +115,29 @@ IDCHAR   [A-Za-z0-9_]
                              return STRING;
                            }
 
+"&&"                       {
+                             diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                  "'&&' is C, not BaiScript: write UG for logical AND");
+                             REC("ERROR"); return UG;
+                           }
+"||"                       {
+                             diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                  "'||' is C, not BaiScript: write OR for logical OR");
+                             REC("ERROR"); return OR;
+                           }
+"*/"                       {
+                             diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                  "'*/' without a matching '/*' (a block comment starts with '/*')");
+                             REC("ERROR");
+                           }
+'[^'\n]*'                  {
+                             diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                  "single quotes are not used in BaiScript: write text in double quotes, like \"%.*s\"",
+                                  yyleng - 2 > 40 ? 40 : (int)yyleng - 2, yytext + 1);
+                             REC("ERROR");
+                             yylval.node = make_string("\"\"", 2, yylloc.first_line, yylloc.first_column);
+                             return STRING;
+                           }
 "++"                       { REC("OPERATOR"); return INC; }
 "--"                       { REC("OPERATOR"); return DEC; }
 "+="                       { REC("OPERATOR"); return ADD_ASSIGN; }
@@ -116,9 +151,14 @@ IDCHAR   [A-Za-z0-9_]
 ">="                       { REC("OPERATOR"); return GE; }
 [-+*/%<>=]                 { REC("OPERATOR"); return yytext[0]; }
 "{"                        { REC("PUNCTUATOR"); if (g_brace_depth < 256) g_brace_lines[g_brace_depth] = yylloc.first_line; g_brace_depth++; return '{'; }
-"}"                        { REC("PUNCTUATOR"); if (g_brace_depth > 0) g_brace_depth--; return '}'; }
+"}"                        { REC("PUNCTUATOR"); g_close_matched = g_brace_depth > 0; if (g_brace_depth > 0) g_brace_depth--; return '}'; }
 [(),!]                     { REC("PUNCTUATOR"); return yytext[0]; }
 
+"\xEF\xBF\xBD"             {
+                             diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
+                                  "invalid character (a NUL byte or an unreadable character): the file is not plain text");
+                             REC("ERROR");
+                           }
 [\xC2-\xF4][\x80-\xBF]+     {
                              diag(SEV_ERROR, PH_LEXICAL, yylloc.first_line, yylloc.first_column,
                                   "invalid character '%s': names may use only ASCII letters, digits and _", yytext);
@@ -183,6 +223,8 @@ void lexer_begin(const char *src) {
   col = 1;
   g_brace_depth = 0;
   BEGIN(INITIAL);
+  /* a UTF-8 byte order mark (Windows Notepad adds one) is not part of the program */
+  if ((unsigned char)src[0] == 0xEF && (unsigned char)src[1] == 0xBB && (unsigned char)src[2] == 0xBF) src += 3;
   cur_buf = yy_scan_string(src);
 }
 void lexer_end(void) {

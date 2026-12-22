@@ -1,0 +1,8 @@
+hunt_strings_and_c.bai:1:13: error: a string cannot be used as a value: strings can only be printed, e.g. PRENT "x"!
+hunt_strings_and_c.bai:2:1: error: unexpected string "a = ": did you forget PRENT? (strings can only be printed, e.g. PRENT "a = "!)
+hunt_strings_and_c.bai:3:7: error: single quotes are not used in BaiScript: write text in double quotes, like "hi"
+hunt_strings_and_c.bai:4:9: error: '&&' is C, not BaiScript: write UG for logical AND
+hunt_strings_and_c.bai:4:14: error: '||' is C, not BaiScript: write OR for logical OR
+hunt_strings_and_c.bai:5:10: error: '*/' without a matching '/*' (a block comment starts with '/*')
+hunt_strings_and_c.bai:7:7: error: missing an operator (such as + or =) or a '!' between u and u
+7 error(s); no code generated.

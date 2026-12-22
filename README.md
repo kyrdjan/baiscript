@@ -87,7 +87,8 @@ so `gcc` alone can build the compiler if flex and bison are missing.
 - **Lexical:** invalid characters (with hints such as "use UG for logical AND"), unterminated strings and comments, unknown escapes, numbers too large for 64 bits, decimals.
 - **Syntax:** a missing `!` (reported at the end of the previous line, like gcc), an unclosed `{`, KUNDILI without KUNG, assignment to a non-variable, and more. Several errors are reported per compile.
 - **Semantic errors:** a variable used before it is declared, a redeclaration in the same block, a declaration used as a bare KUNG/SAMTANG body.
-- **Semantic warnings (like gcc -Wall):** a value used before it is assigned, a variable never used, `=` used as a condition, a statement with no effect, a useless left side of `,`, division by a constant zero (including expressions such as `x / (1-1)`).
+- **Semantic warnings (like gcc -Wall):** a value used before it is assigned, a variable never used (or only changed, never read), `=` used as a condition, a statement with no effect, a useless left side of `,`, division by a constant zero (including expressions such as `x / (1-1)`), integer overflow in constant expressions, an empty `KUNG`/`KUNDILI`/`SAMTANG` body (`KUNG (x) !`), and `PRENT !a!` written for logical NOT.
+- **Suggestions:** mistyped or lowercase keywords (`kung`, `KUNDI`), words from C (`if`, `while`, `printf`, `int`, `&&`, `||`, `!a`, `=>`, `<>`) and near-miss variable names get a "did you mean ...?" message.
 - **Runtime:** division or remainder by zero stops the program with `Runtime error [line N]`; the IDE marks that line.
 - Undeclared variables are reported even when there are syntax errors (like gcc).
 
@@ -95,7 +96,7 @@ so `gcc` alone can build the compiler if flex and bison are missing.
 
 | Limit | Value | Why |
 |---|---|---|
-| Instructions | 32,000 | EduMIPS64's code memory (`CODELIMIT`) |
+| Instructions | 8,001 | EduMIPS64 compares each instruction's byte address with `CODELIMIT` (32000), so code fits in addresses 0–32000 |
 | Data | 32,760 bytes (about 4,000 variables) | `ld`/`sd` reach data through a 16-bit offset |
 | Nesting | 1,500 levels | keeps the compiler's recursion safe in the browser |
 | Run time | 500 million instructions (command line), 200 million (IDE) | stops infinite loops |

@@ -8,6 +8,7 @@
 %{
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "bai.h"
 
 int real_yylex(void);
@@ -191,7 +192,8 @@ unary_expr
   | IDENT DEC                           { $$ = node_new(N_INCDEC, @1.first_line, @1.first_column); $$->name = $1; $$->op = OP_POSTDEC; }
   | INC IDENT                           { $$ = node_new(N_INCDEC, @1.first_line, @1.first_column); $$->name = $2; $$->op = OP_PREINC; }
   | DEC IDENT                           { $$ = node_new(N_INCDEC, @1.first_line, @1.first_column); $$->name = $2; $$->op = OP_PREDEC; }
-  | '-' unary_expr                      { $$ = node_new(N_UNOP, @1.first_line, @1.first_column); $$->op = OP_NEG; $$->a = $2; }
+  | '-' unary_expr                      { $$ = node_new(N_UNOP, @1.first_line, @1.first_column); $$->op = OP_NEG; $$->a = $2;
+                                          if ($2->kind == N_INT) $2->op = 1; /* literal written right after '-' */ }
   | '+' unary_expr                      { $$ = node_new(N_UNOP, @1.first_line, @1.first_column); $$->op = OP_PLUS; $$->a = $2; }
   | DILI unary_expr                     { $$ = node_new(N_UNOP, @1.first_line, @1.first_column); $$->op = OP_NOT; $$->a = $2; }
   ;
@@ -208,8 +210,13 @@ primary
 static int prev_end_line = 1, prev_end_col = 1, cur_end_line = 1, cur_end_col = 1;
 static char prev_text[48], cur_text[48];  /* source text of the previous and current token */
 extern char *yytext;
+static int stmt_kw;
+static int last_syntax_line;   /* line of the last syntax error reported */   /* PRENT or ENTEGER while inside such a statement, else 0 */
+extern int g_close_matched;
 int yylex(void) {
   int t = real_yylex();
+  if (t == PRENT || t == ENTEGER) stmt_kw = t;
+  else if (t == '!' || t == '{' || t == '}' || t == KUNG || t == SAMTANG || t == KUNDILI) stmt_kw = 0;
   memcpy(prev_text, cur_text, sizeof prev_text);
   snprintf(cur_text, sizeof cur_text, "%s", t ? yytext : "");
   prev_end_line = cur_end_line; prev_end_col = cur_end_col;
@@ -246,6 +253,18 @@ static const char *show(const char *t) {
   return bufs[which];
 }
 
+static char char_after(int line, int col) {
+  if (line < 1 || line > g_nsrc_lines) return 0;
+  const char *s = g_src_lines[line - 1];
+  int c = 1;
+  for (const char *q = s; *q; q++) {
+    if (((unsigned char)*q & 0xC0) == 0x80) continue;
+    if (c == col) return q[1];
+    c++;
+  }
+  return 0;
+}
+
 static int has_expected(yysymbol_kind_t *e, int n, const char *name) {
   for (int i = 0; i < n; i++) if (!strcmp(yysymbol_name(e[i]), name)) return 1;
   return 0;
@@ -279,8 +298,16 @@ static int report_syntax_error(const yypcontext_t *ctx) {
   } else if (!strcmp(gotname, "'}'") && syntax_errors > 1) {
     buf_free(&b); /* almost always a consequence of the previous error */
     return 0;
+  } else if (!strcmp(gotname, "'}'") && !HAS("'}'") && expects_bang && g_close_matched) {
+    /* the '}' closes a real block: the statement before it lacks its '!' */
+    diag(SEV_ERROR, PH_SYNTAX, prev_end_line, prev_end_col, "expected '!' at the end of the statement (before '}')");
+    buf_free(&b);
+    return 0;
   } else if (!strcmp(gotname, "'}'") && !HAS("'}'")) {
     buf_puts(&b, "unmatched '}': there is no '{' for it to close");
+  } else if (got == YYSYMBOL_YYEOF && syntax_errors > 1 && g_brace_depth == 0) {
+    buf_free(&b);
+    return 0;
   } else if (got == YYSYMBOL_YYEOF && g_brace_depth > 0) {
     int open_line = g_brace_lines[g_brace_depth - 1 < 256 ? g_brace_depth - 1 : 255];
     diag(SEV_ERROR, PH_SYNTAX, prev_end_line, prev_end_col,
@@ -293,6 +320,18 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     return 0;
   } else if (HAS("')'") && !HAS("identifier")) {
     buf_printf(&b, "missing ')' before %s", show(cur_text));
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(gotname, "'!'") &&
+             (isalnum((unsigned char)char_after(loc->first_line, loc->first_column)) || char_after(loc->first_line, loc->first_column) == '(' ||
+              char_after(loc->first_line, loc->first_column) == '_')) {
+    buf_puts(&b, "'!' ends a statement in BaiScript, so it cannot mean NOT: write DILI for logical NOT (for example DILI a)");
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "=") && (!strcmp(gotname, "'>'") || !strcmp(gotname, "'<'"))) {
+    buf_printf(&b, "'=%c' is not an operator; did you mean '%c='?", gotname[1], gotname[1]);
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "<") && !strcmp(gotname, "'>'")) {
+    buf_puts(&b, "'<>' is not an operator; did you mean '!=' (not equal)?");
+  } else if (HAS("identifier") && HAS("integer literal") && !strcmp(prev_text, "==") && !strcmp(gotname, "'='")) {
+    buf_puts(&b, "'===' is not an operator; did you mean '=='?");
+  } else if (HAS("identifier") && HAS("integer literal") && got == YYSYMBOL_STRING && !HAS("string literal")) {
+    buf_printf(&b, "a string cannot be used as a value: strings can only be printed, e.g. PRENT %s!", show(cur_text));
   } else if (HAS("identifier") && HAS("integer literal")) {
     if (is_kw)
       buf_printf(&b, "%s is a reserved word, not a value: expected %s", cur_text, HAS("string literal") ? "a value or a string" : "an expression");
@@ -301,6 +340,9 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     else
       buf_printf(&b, "expected %s before %s", HAS("string literal") ? "a value or a string" : "an expression",
                  show(cur_text));
+  } else if (!strcmp(gotname, "')'") && !HAS("')'") && syntax_errors > 1 && loc->first_line == last_syntax_line) {
+    buf_free(&b);  /* the earlier error on this line already broke the parentheses */
+    return 0;
   } else if (!strcmp(gotname, "')'") && !HAS("')'")) {
     buf_puts(&b, "unmatched ')': there is no '(' for it to close");
   } else if (HAS("identifier") && is_kw) {
@@ -322,8 +364,14 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     buf_printf(&b, "expected '!' before %s", show(cur_text));
   } else if (expects_bang && !strcmp(gotname, "','") && (!strcmp(prev_text, "PRENT"))) {
     buf_puts(&b, "missing a print item before ','");
+  } else if (expects_bang && got == YYSYMBOL_STRING && stmt_kw != PRENT) {
+    buf_printf(&b, "a string cannot be used as a value: strings can only be printed, e.g. PRENT %s!", show(cur_text));
+  } else if (expects_bang && is_value && (stmt_kw == PRENT || stmt_kw == ENTEGER)) {
+    buf_printf(&b, "missing ',' between %s and %s (or a missing '!' to end the statement)", show(prev_text), show(cur_text));
   } else if (expects_bang && is_value) {
-    buf_printf(&b, "missing ',' between %s and %s (or a missing '!' to end the statement)", prev_text, show(cur_text));
+    buf_printf(&b, "missing an operator (such as + or =) or a '!' between %s and %s", show(prev_text), show(cur_text));
+  } else if (got == YYSYMBOL_STRING) {
+    buf_printf(&b, "unexpected string %s: did you forget PRENT? (strings can only be printed, e.g. PRENT %s!)", show(cur_text), show(cur_text));
   } else {
     buf_printf(&b, "unexpected %s", pretty(got));
     if (n > 0 && n < MAXEXP) {
@@ -335,6 +383,7 @@ static int report_syntax_error(const yypcontext_t *ctx) {
     }
   }
   #undef HAS
+  last_syntax_line = loc->first_line;
   diag(SEV_ERROR, PH_SYNTAX, loc->first_line, loc->first_column, "%s", b.s);
   buf_free(&b);
   return 0;
@@ -349,6 +398,8 @@ void yyerror(const char *s) {
 
 int bai_parse(const char *src) {
   syntax_errors = 0;
+  stmt_kw = 0;
+  last_syntax_line = 0;
   prev_end_line = prev_end_col = cur_end_line = cur_end_col = 1;
   prev_text[0] = cur_text[0] = 0;
   g_ast = NULL;

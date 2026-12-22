@@ -1,0 +1,2 @@
+hunt_code_limit.bai:1145:1: error: the program is too long for EduMIPS64: it compiles to 8414 instructions, but EduMIPS64 can load at most 8001
+1 error(s); no code generated.
