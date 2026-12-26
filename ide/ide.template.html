@@ -639,9 +639,9 @@ function capNote(total, what) {
 }
 function tacHTML(list) {
   if (!list) return '<div class="empty">Optimization is off.</div>';
+  list = list.filter(t => t.kind !== 'comment');   /* clean TAC: no "# line ..." notes */
   return '<div class="tac">' + list.slice(0, ROW_CAP * 2).map(t =>
     t.kind === 'label' ? `<div class="label">${esc(t.text)}</div>`
-    : t.kind === 'comment' ? `<div class="comment">${esc(t.text)}</div>`
     : `<div><span class="num">${t.n}</span>${esc(t.text)}</div>`).join('') + '</div>' + (list.length > ROW_CAP * 2 ? `<div class="empty">Showing the first ${(ROW_CAP * 2).toLocaleString()} of ${list.length.toLocaleString()} lines.</div>` : '');
 }
 function renderTab() {
@@ -667,8 +667,8 @@ function renderTab() {
     tp.innerHTML = '<div class="cols"><div><h4>Three-address code (before optimization)</h4>' + tacHTML(r.tac) + '</div><div><h4>After optimization</h4>' + tacHTML(r.tac_opt) + '<h4>Optimizations applied</h4>' + notes + '</div></div>';
   } else if (tab === 'data') {
     if (!r.data.length) { tp.innerHTML = '<div class="empty">No data segment yet.</div>'; return; }
-    tp.innerHTML = '<table class="stack"><thead><tr><th>Address</th><th>Label</th><th>Directive</th><th>Initial contents (64-bit cells)</th><th>Purpose</th></tr></thead><tbody>' +
-      r.data.map(d => `<tr><td class="n mono">0x${d.addr.toString(16).toUpperCase().padStart(4, '0')}</td><td class="mono">${esc(d.label)}</td><td class="mono">${esc(d.directive.length > 60 ? d.directive.slice(0, 57) + '...' : d.directive)}</td><td class="mono">${d.cells.map(esc).join(' ')}</td><td>${esc(d.comment || (d.label.startsWith('fmt') ? 'printf format string' : ''))}</td></tr>`).join('') + '</tbody></table>';
+    tp.innerHTML = '<table class="stack"><thead><tr><th>Address</th><th>Label</th><th>Directive</th><th>Initial contents (64-bit cells)</th></tr></thead><tbody>' +
+      r.data.map(d => `<tr><td class="n mono">0x${d.addr.toString(16).toUpperCase().padStart(4, '0')}</td><td class="mono">${esc(d.label)}</td><td class="mono">${esc(d.directive.length > 60 ? d.directive.slice(0, 57) + '...' : d.directive)}</td><td class="mono">${d.cells.map(esc).join(' ')}</td></tr>`).join('') + '</tbody></table>';
   } else if (tab === 'stats') {
     const s = r.stats, items = [
       [s.lines, 'source lines'], [s.tokens, 'tokens'], [s.symbols, 'variables'], [s.tac, 'TAC instructions'], [s.temps, 'temporaries'],
