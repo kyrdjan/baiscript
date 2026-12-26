@@ -137,6 +137,7 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 .tree details[open]>summary::before{content:"\25BE"}
 .tree .leaf::before{content:"";display:inline-block;width:14px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.cols>*{min-width:0;overflow-x:auto}
 .cols h4{margin:0;padding:10px 0 4px;font-size:12.5px;font-weight:500;color:var(--mute);background:var(--pane);position:sticky;top:0}
 .tac{margin:0;padding:4px 0;font:13px/20px "IBM Plex Mono",monospace;white-space:pre}
 .tac .label{font-weight:600}.tac .comment{color:var(--mute)}.tac .num{display:inline-block;width:3em;color:var(--mute);opacity:.6;text-align:right;margin-right:12px}
@@ -150,22 +151,27 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 .about code{font-size:12.5px;color:var(--accent)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 12px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
-/* desktop: the whole IDE fits the window; each panel scrolls on its own, and the bar between the
-   code panels and the phase tabs can be dragged to give either more room */
+/* desktop: the whole IDE fits the window. Top row: source | output. Bottom row: phase tabs | MIPS64 |
+   machine code. Each panel scrolls on its own; the bar between the rows can be dragged. */
+.insp{background:var(--pane);min-width:0}
 @media(min-width:901px){
   html,body{height:100%;overflow:hidden}
   body{display:flex;flex-direction:column}
   .top{flex:none}
-  .grid{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .grid{flex:1 1 auto;min-height:0;border-bottom:0;
+        grid-template-columns:minmax(0,39fr) minmax(0,10fr) minmax(0,19fr) minmax(0,32fr);
+        grid-template-rows:minmax(0,1fr) 5px var(--bot,42%);
+        grid-template-areas:"src src out out" "split split split split" "insp mips mips mc"}
   .pane{height:auto;min-height:0}
-  .split{flex:none;height:7px;margin:-3px 0;position:relative;z-index:2;cursor:row-resize;touch-action:none}
-  .split::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--line)}
-  .split:hover::after,.split.drag::after{background:var(--accent)}
-  .insp{flex:none;height:var(--insp,36vh);min-height:0;display:flex;flex-direction:column}
-  .tabs{flex:none}
+  .pane.src{grid-area:src}.pane.outp{grid-area:out}.pane.mips{grid-area:mips}.pane.mc{grid-area:mc}
+  .insp{grid-area:insp;display:flex;flex-direction:column;min-height:0}
+  .tabs{flex:none;flex-wrap:wrap;gap:0 16px;overflow:visible}
   .tp{height:auto;flex:1;min-height:0}
+  .split{grid-area:split;background:var(--bg);position:relative;cursor:row-resize;touch-action:none}
+  .split::after{content:"";position:absolute;left:50%;top:1px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  .split:hover::after,.split.drag::after{background:var(--accent)}
 }
-@media(max-width:900px){.split{display:none}}
+@media(max-width:900px){.split{display:none}.insp{border-top:1px solid var(--line)}}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pane{height:360px}.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ctl{width:100%;flex-wrap:nowrap;gap:10px}.ctl select{flex:1}.ctl .stale{display:none}.diag .ph2{display:none}.ph .info{display:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -187,27 +193,27 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
     <div class="ph"><h2>Source</h2><span class="info"><span id="srcinfo">0 lines</span> · <span id="cursor">Ln 1, Col 1</span></span></div>
     <div class="pb"><div class="ed"><div class="gut" id="gut"></div><div class="edwrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="BaiScript source code"></textarea></div></div></div>
   </section>
-  <section class="pane" aria-label="Program output">
+  <section class="pane outp" aria-label="Program output">
     <div class="ph"><h2>Output</h2><span class="info"><span id="outinfo"></span> <span id="outsteps"></span></span></div>
     <div class="pb" id="outbox"></div>
   </section>
-  <section class="pane" aria-label="MIPS64 target code">
+  <div class="split" id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the bottom panels" tabindex="0" title="Drag to resize; double-click to reset"></div>
+  <section class="insp" aria-label="Compiler phases inspector">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="tp" id="tp" role="tabpanel"></div>
+  </section>
+  <section class="pane mips" aria-label="MIPS64 target code">
     <div class="ph"><h2>MIPS64</h2><span class="info" id="asminfo"></span>
       <button class="btn small" id="copyasm">Copy</button><button class="btn small" id="dlasm" hidden>Save .s</button></div>
     <div class="pb" id="asmbox"></div>
   </section>
-  <section class="pane" aria-label="Machine code">
+  <section class="pane mc" aria-label="Machine code">
     <div class="ph"><h2>Machine code</h2><span class="info" id="mcinfo"></span>
       <button class="btn small" id="copyhex">Copy</button></div>
     <div class="pb" id="mcbox"></div>
   </section>
 </main>
 
-<div class="split" id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the phase tabs" tabindex="0" title="Drag to resize; double-click to reset"></div>
-<section class="insp" aria-label="Compiler phases inspector">
-  <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="tp" id="tp" role="tabpanel"></div>
-</section>
 <div class="toast" id="toast" role="status"></div>
 
 <script id="wasm-b64" type="application/octet-stream">__WASM_B64__</script>
@@ -394,18 +400,17 @@ src.addEventListener('scroll', () => { syncScroll(); repaintSoon(); });
 /* the panels change size with the window and the drag bar: redraw the visible editor lines */
 if (window.ResizeObserver) new ResizeObserver(() => repaintSoon()).observe(src);
 (() => {
-  const bar = document.getElementById('split'), insp = document.querySelector('.insp');
-  const clamp = h => Math.max(120, Math.min(h, innerHeight - 260));
-  const set = h => { document.documentElement.style.setProperty('--insp', clamp(h) + 'px'); };
-  try { const v = +localStorage.getItem('bai.insp'); if (v) set(v); } catch (e) {}
-  const save = () => { try { localStorage.setItem('bai.insp', String(insp.getBoundingClientRect().height | 0)); } catch (e) {} };
+  const bar = document.getElementById('split'), grid = document.querySelector('main.grid'), insp = document.querySelector('.insp');
+  const set = h => { const g = grid.getBoundingClientRect().height; document.documentElement.style.setProperty('--bot', Math.max(140, Math.min(h, g - 140)) + 'px'); };
+  try { const v = +localStorage.getItem('bai.bot'); if (v) set(v); } catch (e) {}
+  const save = () => { try { localStorage.setItem('bai.bot', String(insp.getBoundingClientRect().height | 0)); } catch (e) {} };
   bar.addEventListener('pointerdown', e => {
     e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('drag');
-    const move = ev => set(innerHeight - ev.clientY);
+    const move = ev => set(grid.getBoundingClientRect().bottom - ev.clientY);
     const up = () => { bar.classList.remove('drag'); bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); save(); };
     bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up);
   });
-  bar.addEventListener('dblclick', () => { document.documentElement.style.removeProperty('--insp'); try { localStorage.removeItem('bai.insp'); } catch (e) {} });
+  bar.addEventListener('dblclick', () => { document.documentElement.style.removeProperty('--bot'); try { localStorage.removeItem('bai.bot'); } catch (e) {} });
   bar.addEventListener('keydown', e => {
     const h = insp.getBoundingClientRect().height;
     if (e.key === 'ArrowUp') { set(h + 24); save(); e.preventDefault(); }
