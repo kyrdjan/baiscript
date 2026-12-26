@@ -150,6 +150,22 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
 .about code{font-size:12.5px;color:var(--accent)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 12px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+/* desktop: the whole IDE fits the window; each panel scrolls on its own, and the bar between the
+   code panels and the phase tabs can be dragged to give either more room */
+@media(min-width:901px){
+  html,body{height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  .top{flex:none}
+  .grid{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .pane{height:auto;min-height:0}
+  .split{flex:none;height:7px;margin:-3px 0;position:relative;z-index:2;cursor:row-resize;touch-action:none}
+  .split::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  .split:hover::after,.split.drag::after{background:var(--accent)}
+  .insp{flex:none;height:var(--insp,36vh);min-height:0;display:flex;flex-direction:column}
+  .tabs{flex:none}
+  .tp{height:auto;flex:1;min-height:0}
+}
+@media(max-width:900px){.split{display:none}}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pane{height:360px}.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ctl{width:100%;flex-wrap:nowrap;gap:10px}.ctl select{flex:1}.ctl .stale{display:none}.diag .ph2{display:none}.ph .info{display:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -187,6 +203,7 @@ tr.lab td{font-weight:600;padding-top:8px;font-family:"IBM Plex Mono",monospace}
   </section>
 </main>
 
+<div class="split" id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the phase tabs" tabindex="0" title="Drag to resize; double-click to reset"></div>
 <section class="insp" aria-label="Compiler phases inspector">
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="tp" id="tp" role="tabpanel"></div>
@@ -374,6 +391,27 @@ src.addEventListener('input', () => {
   markStale(true);
 });
 src.addEventListener('scroll', () => { syncScroll(); repaintSoon(); });
+/* the panels change size with the window and the drag bar: redraw the visible editor lines */
+if (window.ResizeObserver) new ResizeObserver(() => repaintSoon()).observe(src);
+(() => {
+  const bar = document.getElementById('split'), insp = document.querySelector('.insp');
+  const clamp = h => Math.max(120, Math.min(h, innerHeight - 260));
+  const set = h => { document.documentElement.style.setProperty('--insp', clamp(h) + 'px'); };
+  try { const v = +localStorage.getItem('bai.insp'); if (v) set(v); } catch (e) {}
+  const save = () => { try { localStorage.setItem('bai.insp', String(insp.getBoundingClientRect().height | 0)); } catch (e) {} };
+  bar.addEventListener('pointerdown', e => {
+    e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('drag');
+    const move = ev => set(innerHeight - ev.clientY);
+    const up = () => { bar.classList.remove('drag'); bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); save(); };
+    bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up);
+  });
+  bar.addEventListener('dblclick', () => { document.documentElement.style.removeProperty('--insp'); try { localStorage.removeItem('bai.insp'); } catch (e) {} });
+  bar.addEventListener('keydown', e => {
+    const h = insp.getBoundingClientRect().height;
+    if (e.key === 'ArrowUp') { set(h + 24); save(); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { set(h - 24); save(); e.preventDefault(); }
+  });
+})();
 src.addEventListener('click', () => { if (selLine) { selLine = 0; paint(); markAsm(0); } cursorInfo(); });
 src.addEventListener('keyup', cursorInfo);
 /* insert text so that Ctrl+Z can undo it */
