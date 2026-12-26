@@ -546,11 +546,30 @@ function asmLine(line) {
     .replace(/(&quot;.*&quot;)/, '<span class="a-str">$1</span>');
   return h + (com ? '<span class="a-com">' + esc(com) + '</span>' : '');
 }
+/* the MIPS64 shown, copied and saved without comments: comment-only lines go, a trailing
+   "; ..." is cut (a ';' inside a "string" is kept), and blank runs shrink to one line.
+   Returns the lines with their source-line numbers, so highlighting still lines up. */
+function cleanAsm(r) {
+  const raw = r.asm.replace(/\n$/, '').split('\n'), out = [], map = [];
+  raw.forEach((l, i) => {
+    let q = false, cut = l.length;
+    for (let k = 0; k < l.length; k++) {
+      if (l[k] === '"' && l[k - 1] !== '\\') q = !q;
+      else if (l[k] === ';' && !q) { cut = k; break; }
+    }
+    const was = l.trim(), t = l.slice(0, cut).replace(/\s+$/, '');
+    if (!t && was) return;                                  /* a comment-only line */
+    if (!t && (!out.length || out[out.length - 1] === '')) return;  /* blank runs */
+    out.push(t); map.push(r.asm_map[i] || 0);
+  });
+  while (out.length && out[out.length - 1] === '') { out.pop(); map.pop(); }
+  return { lines: out, map, text: out.join('\n') + '\n' };
+}
 function renderAsm() {
   const r = R, box = $('asmbox');
   if (!r.asm) { box.innerHTML = '<div class="empty">No target code: fix the errors first.</div>'; $('asminfo').textContent = ''; return; }
-  const lines = r.asm.replace(/\n$/, '').split('\n'), CAP = 6000;
-  box.innerHTML = '<div class="asm">' + lines.slice(0, CAP).map((l, i) => `<div data-src="${r.asm_map[i] || 0}">${asmLine(l) || ' '}</div>`).join('') + '</div>' +
+  const c = cleanAsm(r), lines = c.lines, CAP = 6000;
+  box.innerHTML = '<div class="asm">' + lines.slice(0, CAP).map((l, i) => `<div data-src="${c.map[i]}">${asmLine(l) || ' '}</div>`).join('') + '</div>' +
     (lines.length > CAP ? `<div class="empty">Showing the first ${CAP.toLocaleString()} of ${lines.length.toLocaleString()} lines. Copy and Save include all of them.</div>` : '');
   $('asminfo').textContent = r.stats.instructions + ' instructions · ' + r.stats.data_bytes + ' B data';
 }
@@ -685,7 +704,7 @@ async function copy(text, what) {
   try { await navigator.clipboard.writeText(text); toast(what + ' copied'); }
   catch (e) { toast('Copy was blocked: select the text and press Ctrl+C'); }
 }
-$('copyasm').onclick = () => R && R.asm && copy(R.asm, 'MIPS64 code');
+$('copyasm').onclick = () => R && R.asm && copy(cleanAsm(R).text, 'MIPS64 code');
 $('copyhex').onclick = () => R && R.machine.length && copy(R.machine.map(m => m.addr.toString(16).toUpperCase().padStart(4, '0') + '  ' + m.hex + '  ' + m.asm).join('\n') + '\n', 'Machine code');
 /* Save button: a real .s file when opened from disk; through the viewer's
    download capability (as program.txt, which EduMIPS64 opens directly) when published */
@@ -694,11 +713,11 @@ function saveAsm() {
   if (!R || !R.asm) return;
   if (!dl) { /* a normal web page or a local file: a plain download works */
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([R.asm], { type: 'text/plain' }));
+    a.href = URL.createObjectURL(new Blob([cleanAsm(R).text], { type: 'text/plain' }));
     a.download = 'program.s'; a.click();
     return;
   }
-  if (dl) dl.save({ filename: 'program.txt', data: R.asm })
+  if (dl) dl.save({ filename: 'program.txt', data: cleanAsm(R).text })
     .then(() => toast('Saved program.txt: open it in EduMIPS64 with File > Open'))
     .catch(e => { if (e && e.code === 'declined') return; toast('Saving is not available here: use Copy instead'); });
 }
